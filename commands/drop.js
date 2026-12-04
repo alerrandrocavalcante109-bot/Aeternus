@@ -9,6 +9,7 @@ const {
 } = require('discord.js');
 const drops = require('../utils/drops');
 const { getSettings, getPrefix } = require('../utils/settings');
+const daily = require('../utils/daily');
 const { schedule } = require('../systems/drops');
 
 const LIST_PAGE = 10;
@@ -93,8 +94,12 @@ function buildListPayload(drop, page) {
 }
 
 function replaceTemplate(text, values) {
-    return String(text || '').replace(/\\{(\\w+)\\}/g, (_, key) =>
-        values[key] == null ? '' : String(values[key])
+    // Substitui {variaveis} no título, descrição e rodapé do modelo.
+    // A regex precisa de uma única barra invertida para reconhecer chaves literais.
+    return String(text || '').replace(/\{(\w+)\}/g, (match, key) =>
+        Object.prototype.hasOwnProperty.call(values, key) && values[key] != null
+            ? String(values[key])
+            : match
     );
 }
 
@@ -109,7 +114,8 @@ function buildEmbed(drop, guild, authorTag) {
     const req = drops.getRequirements(guild.id, drop);
     const reqLines = [];
     if (req.minLevel > 0) reqLines.push('• Nível mínimo: **' + req.minLevel + '**');
-    if (req.minMessagesDay > 0) reqLines.push('• Mensagens no dia: **' + req.minMessagesDay + '**');
+    if (req.minMessagesDay > 0) reqLines.push('• Mensagens hoje: **' + req.minMessagesDay + '**');
+    if (drop.requireDaily) reqLines.push('• Daily resgatado: **obrigatório**');
     if (req.minMessagesWeek > 0) reqLines.push('• Mensagens na semana: **' + req.minMessagesWeek + '**');
     if (req.minMessagesMonth > 0) reqLines.push('• Mensagens no mês: **' + req.minMessagesMonth + '**');
     if (req.minInvites > 0) reqLines.push('• Convites: **' + req.minInvites + '**');
@@ -120,13 +126,16 @@ function buildEmbed(drop, guild, authorTag) {
         if (names.length) reqLines.push('• Cargo exigido: ' + names.join(', '));
     }
 
-    const panelInfo = drops.formatDropPanelInfo(guild, guild.id);
+    const panelInfo = drops.formatDropPanelInfo(guild, guild.id, drop.extraEntries);
     const vipBlock = panelInfo.vipLines.length ? '\n**Entradas extras**\n' + panelInfo.vipLines.join('\n') : '';
     const blockedBlock = panelInfo.blocked.length ? '\n**Não pode participar**\n' + panelInfo.blocked.map((b) => '• ' + b).join('\n') : '';
     const bypassBlock = (panelInfo.bypass || []).length ? '\n**Ignora requisitos**\n' + panelInfo.bypass.map((b) => '• ' + b).join('\n') : '';
 
     const conf = getSettings(guild.id).drops || {};
-    const template = getActiveTemplate(conf);
+    const hasNewModel = Boolean(drop.sorteioModelId || drop.sorteioModelName);
+    // Modelos novos têm identidade própria. O template legado do painel só
+    // deve ser aplicado aos drops que não usam o sistema novo de modelos.
+    const template = hasNewModel ? null : getActiveTemplate(conf);
     const values = {
         prize: drop.prize?.label || '—',
         winners_count: drop.winners || 1,
@@ -134,17 +143,29 @@ function buildEmbed(drop, guild, authorTag) {
         host: authorTag || 'staff',
         participants: total
     };
+    const modelTitle = hasNewModel
+        ? '🎉 ' + String(drop.sorteioModelName || 'Sorteio').slice(0, 240)
+        : replaceTemplate(template?.title || '🎁 DROP EM ANDAMENTO', values);
+    const modelDetails = hasNewModel
+        ? [
+            '**Prêmio:** ' + (drop.prize?.label || '—'),
+            '**Ganhadores:** ' + (drop.winners || 1),
+            '**Encerramento:** <t:' + endsUnix + ':R>',
+            '**Participantes:** ' + total
+        ].join('\n')
+        : replaceTemplate(template?.description || '', values);
 
     const embed = new EmbedBuilder()
         .setColor(template?.color || conf.embedColor || '#8B5CF6')
-        .setTitle(replaceTemplate(template?.title || '🎁 DROP EM ANDAMENTO', values))
+        .setTitle(modelTitle)
         .setDescription([
-            replaceTemplate(template?.description || '', values),
+            hasNewModel ? (drop.sorteioModelDescription || '') : '',
+            modelDetails,
             reqLines.length ? '\n**Requisitos**\n' + reqLines.join('\n') : '',
             vipBlock,
             bypassBlock,
             blockedBlock
-        ].filter(Boolean).join('\n'))
+        ].filter(Boolean).join('\n\n').slice(0, 4096))
         .setFooter({ text: replaceTemplate(template?.footer || 'Por {host} · {participants} participante(s)', values) })
         .setTimestamp(drop.endsAt);
 
@@ -233,20 +254,47 @@ module.exports = {
                 .setMaxValue(20)
         )
         .addStringOption((o) =>
-            o
-                .setName('premio')
-                .setDescription('Prêmio (ex: 10000 eter | Nitro 1 mês)')
-                .setRequired(true)
+            o.setName('premio').setDescription('O que será sorteado (ex: 10000 eter | Nitro)').setRequired(true)
+        )
+        .addStringOption((o) =>
+            o.setName('modelo').setDescription('Modelo do painel; vazio usa o modelo padrão').setRequired(false).setAutocomplete(true)
+        )
+        .addRoleOption((o) =>
+            o.setName('cargo_extra').setDescription('Cargo que receberá entradas extras').setRequired(false)
         )
         .addIntegerOption((o) =>
-            o
-                .setName('quantidade')
-                .setDescription('Quantos drops iguais criar neste chat (1–10)')
-                .setRequired(false)
-                .setMinValue(1)
-                .setMaxValue(10)
+            o.setName('entradas_extra').setDescription('Entradas extras para o cargo (padrão: 1)').setRequired(false).setMinValue(1).setMaxValue(100)
+        )
+        .addIntegerOption((o) =>
+            o.setName('req_level').setDescription('Nível mínimo para participar').setRequired(false).setMinValue(1).setMaxValue(500)
+        )
+        .addIntegerOption((o) =>
+            o.setName('req_mensagens').setDescription('Mensagens mínimas enviadas hoje').setRequired(false).setMinValue(1).setMaxValue(100000)
+        )
+        .addIntegerOption((o) =>
+            o.setName('req_convites').setDescription('Quantidade mínima de convites válidos no servidor').setRequired(false).setMinValue(1).setMaxValue(10000)
+        )
+        .addBooleanOption((o) =>
+            o.setName('req_daily').setDescription('Exigir resgate do /daily de hoje').setRequired(false)
+        )
+        .addIntegerOption((o) =>
+            o.setName('quantidade').setDescription('Quantos drops iguais criar neste chat (1–10)').setRequired(false).setMinValue(1).setMaxValue(10)
         )
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+
+    async autocomplete(interaction) {
+        const conf = (getSettings(interaction.guildId) || {}).drops || {};
+        const models = Array.isArray(conf.sorteioModels) ? conf.sorteioModels : [];
+        const focused = String(interaction.options.getFocused() || '').toLocaleLowerCase('pt-BR');
+        const choices = models
+            .filter(model => model && model.id && String(model.name || '').toLocaleLowerCase('pt-BR').includes(focused))
+            .slice(0, 25)
+            .map(model => ({
+                name: (model.isDefault ? '★ ' : '') + String(model.name || 'Modelo').slice(0, 90),
+                value: String(model.id).slice(0, 100)
+            }));
+        return interaction.respond(choices).catch(() => {});
+    },
 
     async execute(message, args) {
         if (!message.member || !message.member.permissions.has(PermissionFlagsBits.ManageGuild)) {
@@ -302,18 +350,22 @@ module.exports = {
         const winners = Math.max(1, Math.min(20, i.options.getInteger('ganhadores', true) || 1));
         const premio = i.options.getString('premio', true);
         const qtd = Math.min(MAX_BATCH, Math.max(1, i.options.getInteger('quantidade') || 1));
+        const opts = {
+            tempo, winners, premio, isSlash: true, silent: true,
+            modelId: i.options.getString('modelo') || null,
+            extraRoleId: i.options.getRole('cargo_extra')?.id || null,
+            extraRoleEntries: i.options.getInteger('entradas_extra') || 1,
+            minLevel: i.options.getInteger('req_level') || 0,
+            minMessagesDay: i.options.getInteger('req_mensagens') || 0,
+            minInvites: i.options.getInteger('req_convites') || 0,
+            requireDaily: i.options.getBoolean('req_daily') === true
+        };
 
         let created = 0;
         let lastErr = null;
         for (let n = 0; n < qtd; n++) {
             try {
-                const d = await createDropMsg(i, {
-                    tempo: tempo,
-                    winners: winners,
-                    premio: premio,
-                    isSlash: true,
-                    silent: true
-                });
+                const d = await createDropMsg(i, opts);
                 if (d) created++;
             } catch (e) {
                 lastErr = e;
@@ -396,6 +448,12 @@ module.exports = {
             }
 
             const member = interaction.member;
+            if (drop.requireDaily && !daily.status(interaction.user.id, interaction.guild?.id).claimed) {
+                return interaction.reply({
+                    content: '🎁 Você precisa resgatar o **/daily** de hoje antes de participar deste sorteio.',
+                    flags: MessageFlags.Ephemeral
+                });
+            }
             const check = drops.canJoin
                 ? drops.canJoin(member, drop)
                 : drops.checkRequirements
@@ -450,6 +508,31 @@ async function createDropMsg(ctx, opts) {
         }
 
         const conf = (getSettings(guild.id) || {}).drops || {};
+        const sorteioModels = Array.isArray(conf.sorteioModels) ? conf.sorteioModels : [];
+        const defaultSorteioModel = sorteioModels.find(model => model && model.isDefault === true) || null;
+        // Sem modelo informado: prioriza o padrão; se nenhum estiver marcado,
+        // usa o modelo mais recente salvo (a lista é organizada do mais novo ao mais antigo).
+        const fallbackSorteioModel = defaultSorteioModel || sorteioModels[0] || null;
+        const selectedSorteioModel = opts.modelId
+            ? sorteioModels.find(model => model && String(model.id) === String(opts.modelId)) || null
+            : fallbackSorteioModel;
+        if (opts.modelId && !selectedSorteioModel) {
+            const msg = '❌ O modelo selecionado não existe mais. Escolha outro modelo.';
+            if (opts.isSlash) await ctx.editReply({ content: msg }).catch(() => {});
+            else if (ctx.reply) await ctx.reply(msg).catch(() => {});
+            return null;
+        }
+        const modelEntries = Array.isArray(selectedSorteioModel?.extraEntries) ? selectedSorteioModel.extraEntries : (conf.extraEntries || []);
+        const manualEntries = opts.extraRoleId ? [{ roleId: opts.extraRoleId, entries: Math.max(1, Math.min(100, Number(opts.extraRoleEntries) || 1)), label: 'Cargo extra' }] : [];
+        const effectiveExtraEntries = [...modelEntries, ...manualEntries];
+        const requirements = {
+            ...(conf.requirements || {}),
+            ...(selectedSorteioModel?.bypassRoleIds?.length ? { bypassRoleIds: selectedSorteioModel.bypassRoleIds } : {}),
+            ...(selectedSorteioModel?.blockedRoleIds?.length ? { blockedRoleIds: selectedSorteioModel.blockedRoleIds } : {}),
+            ...(opts.minLevel ? { minLevel: opts.minLevel } : {}),
+            ...(opts.minMessagesDay ? { minMessagesDay: opts.minMessagesDay } : {}),
+            ...(opts.minInvites ? { minInvites: opts.minInvites } : {})
+        };
         if (conf.enabled === false) {
             const msg = '❌ Drops desativados no painel.';
             if (isSlash) await ctx.editReply({ content: msg }).catch(() => {});
@@ -513,7 +596,10 @@ async function createDropMsg(ctx, opts) {
                 winners: winners,
                 endsAt: endsAt,
                 participants: {},
-                requirements: conf.requirements || {},
+                requirements,
+                requireDaily: opts.requireDaily === true,
+                sorteioModelName: selectedSorteioModel?.name || null,
+                sorteioModelDescription: selectedSorteioModel?.description || null,
                 guildId: guild.id,
                 templateId: conf.templateId || 'default'
             },
@@ -550,9 +636,22 @@ async function createDropMsg(ctx, opts) {
             participants: {},
             createdBy: author.id,
             createdByTag: author.tag,
-            requirements: conf.requirements || {},
-            templateId: conf.templateId || 'default',
-            template: getActiveTemplate(conf) || null,
+            requirements,
+            requireDaily: opts.requireDaily === true,
+            extraEntries: effectiveExtraEntries,
+            sorteioModelId: selectedSorteioModel?.id || null,
+            sorteioModelName: selectedSorteioModel?.name || null,
+            sorteioModelDescription: selectedSorteioModel?.description || null,
+            sorteioModelConfig: selectedSorteioModel ? {
+                prize: selectedSorteioModel.prize || null,
+                winners: selectedSorteioModel.winners || null,
+                durationLabel: selectedSorteioModel.durationLabel || null,
+                extraEntries: modelEntries,
+                bypassRoleIds: selectedSorteioModel.bypassRoleIds || [],
+                blockedRoleIds: selectedSorteioModel.blockedRoleIds || []
+            } : null,
+            templateId: selectedSorteioModel ? null : (conf.templateId || 'default'),
+            template: selectedSorteioModel ? null : (getActiveTemplate(conf) || null),
             winnerMessage: conf.winnerMessage || '',
             winnerTitle: conf.winnerTitle || '',
             winnerResultColor: conf.winnerResultColor || conf.embedColor || '#8B5CF6',

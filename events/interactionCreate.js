@@ -30,7 +30,7 @@ async function bridgeSlashToPrefix(interaction, cmd, client) {
             }
             if (!replied && !interaction.replied && !interaction.deferred) {
                 replied = true;
-                return interaction.reply(payload);
+                return interaction.reply({ ...payload, fetchReply: true });
             }
             return interaction.followUp(payload);
         }
@@ -55,6 +55,13 @@ module.exports = {
                     await cmd.handleModal(interaction, client);
                     return;
                 }
+            }
+
+            if (interaction.isAutocomplete()) {
+                const cmd = client.slash.get(interaction.commandName) || client.commands.get(interaction.commandName);
+                if (typeof cmd?.autocomplete === 'function') await cmd.autocomplete(interaction, client);
+                else await interaction.respond([]).catch(() => {});
+                return;
             }
 
             if (interaction.isChatInputCommand()) {

@@ -2,6 +2,7 @@ const store = require('./store');
 
 const DEFAULT = {
     prefix: 'O.',
+    languages: { commands: 'pt-BR' },
     logs: { enabled: false, channelId: null, events: {} },
     welcome: { enabled: false, channelId: null, message: 'Bem-vindo {user} ao **{server}**!', embed: true },
     leave: { enabled: false, channelId: null, message: '{user} saiu de **{server}**.' },
@@ -76,7 +77,8 @@ const DEFAULT = {
             minFlocos: 0,
             minCristais: 0
         },
-        extraEntries: []
+        extraEntries: [],
+        sorteioModels: []
     },
     shop: { enabled: true, vips: [] },
     birthday: {
@@ -144,7 +146,8 @@ function getSettings(guildId) {
             : DEFAULT.drops.extraEntries,
         templates: Array.isArray(g.drops?.templates) && g.drops.templates.length
             ? g.drops.templates
-            : DEFAULT.drops.templates
+            : DEFAULT.drops.templates,
+        sorteioModels: Array.isArray(g.drops?.sorteioModels) ? g.drops.sorteioModels : []
     };
     out.shop = {
         ...DEFAULT.shop,
@@ -223,6 +226,13 @@ function setSettings(guildId, patch) {
     return getSettings(guildId);
 }
 
+function getLanguage(guildId) {
+    const languages = getSettings(guildId).languages || {};
+    const allowed = new Set(['pt-BR', 'en', 'es', 'fr', 'de']);
+    const value = languages.commands;
+    return allowed.has(value) ? value : 'pt-BR';
+}
+
 function getPrefix(guildId) {
     return normalizePrefix(getSettings(guildId).prefix);
 }
@@ -231,4 +241,4 @@ function setPrefix(guildId, prefix) {
     return setSettings(guildId, { prefix: normalizePrefix(prefix) });
 }
 
-module.exports = { getSettings, setSettings, getPrefix, setPrefix, normalizePrefix, DEFAULT };
+module.exports = { getSettings, setSettings, getPrefix, setPrefix, getLanguage, normalizePrefix, DEFAULT };

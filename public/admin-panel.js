@@ -13,6 +13,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     return b;
   }
 
+  function languageName(code) {
+    return ({'pt-BR':'Português (Brasil)',en:'English',es:'Español',fr:'Français',de:'Deutsch'})[code] || code || 'Português (Brasil)';
+  }
+
   function formatDate(value) {
     if (!value) return '—';
     const date = new Date(value);
@@ -30,22 +34,61 @@ document.addEventListener('DOMContentLoaded', async () => {
       $('admin-user').textContent = '👤 ' + (me.user.global_name || me.user.username);
       const guild = await api('/api/guild/' + encodeURIComponent(id));
 
+      // Seletor de servidores disponíveis para esta conta.
+      const serverSelect = $('menu-server-select');
+      const menuServerIcon = $('menu-server-icon');
+      const serverList = await api('/api/dashboard/guilds');
+      serverSelect.innerHTML = '';
+      (serverList.guilds || []).forEach((server) => {
+        const option = document.createElement('option');
+        option.value = server.id;
+        option.textContent = server.name;
+        serverSelect.appendChild(option);
+      });
+      serverSelect.value = id;
+      serverSelect.disabled = !(serverList.guilds || []).length;
+      serverSelect.addEventListener('change', () => {
+        if (serverSelect.value && serverSelect.value !== id) {
+          location.href = '/admin/' + encodeURIComponent(serverSelect.value);
+        }
+      });
+      const selectedServer = (serverList.guilds || []).find((server) => server.id === id);
+      const iconHash = (selectedServer && selectedServer.icon) || guild.icon;
+      function setServerImage(img, hash, guildId) {
+        if (!img) return;
+        img.onerror = () => {
+          img.onerror = null;
+          img.classList.add('hidden');
+        };
+        if (!hash) {
+          img.removeAttribute('src');
+          img.classList.add('hidden');
+          return;
+        }
+        const imageUrl = /^https?:\/\//i.test(hash)
+          ? hash
+          : 'https://cdn.discordapp.com/icons/' + encodeURIComponent(guildId) + '/' + encodeURIComponent(hash) + '.png?size=128';
+        img.src = imageUrl;
+        img.classList.remove('hidden');
+      }
+      setServerImage(menuServerIcon, iconHash, id);
+
       $('selected-server-name').textContent = guild.name;
       $('selected-server-description').textContent = guild.description || 'Painel de administração do servidor selecionado.';
       $('server-members').textContent = guild.memberCount ?? '—';
       $('server-channels').textContent = guild.channelCount ?? '—';
       $('server-roles').textContent = guild.roleCount ?? '—';
       $('server-boost').textContent = guild.premiumTierLabel || 'Nenhum';
-      $('detail-name').textContent = guild.name;
-      $('detail-id').textContent = guild.id;
-      $('detail-owner').textContent = guild.ownerTag || guild.ownerId || '—';
-      $('detail-created').textContent = formatDate(guild.createdAt);
-      $('detail-prefix').textContent = guild.prefix || 'O.';
-      $('detail-locale').textContent = guild.preferredLocale || '—';
+      $('prefix-value').textContent = guild.prefix || 'O.';
+      $('prefix-input').value = guild.prefix || 'O.';
+      const savedLanguages = guild.settings?.languages || {};
+      $('command-language').value = savedLanguages.commands || 'pt-BR';
+      $('command-language-current').textContent = languageName($('command-language').value);
 
       if (guild.icon) {
-        $('server-icon').src = guild.icon;
-        $('server-icon').classList.remove('hidden');
+        setServerImage($('server-icon'), guild.icon, id);
+      } else {
+        $('server-icon').classList.add('hidden');
       }
 
       const daily = await api('/api/dashboard/guild/' + encodeURIComponent(id) + '/daily');
@@ -71,6 +114,91 @@ document.addEventListener('DOMContentLoaded', async () => {
       errors.classList.remove('hidden');
     }
   }
+
+  async function openPrefixEditor() {
+    const button = $('prefix-edit');
+    button.disabled = true;
+    $('prefix-feedback').textContent = 'Carregando prefixo salvo...';
+    try {
+      const guild = await api('/api/guild/' + encodeURIComponent(id));
+      const savedPrefix = String(guild.prefix || 'O.');
+      $('prefix-value').textContent = savedPrefix;
+      $('prefix-input').value = savedPrefix;
+      $('prefix-editor').classList.remove('hidden');
+      $('prefix-value').classList.add('hidden');
+      button.classList.add('hidden');
+      $('prefix-feedback').textContent = '';
+      $('prefix-input').focus();
+      $('prefix-input').select();
+    } catch (e) {
+      $('prefix-feedback').textContent = 'Não foi possível carregar o prefixo: ' + e.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function closePrefixEditor() {
+    $('prefix-editor').classList.add('hidden');
+    $('prefix-value').classList.remove('hidden');
+    $('prefix-edit').classList.remove('hidden');
+    $('prefix-input').value = $('prefix-value').textContent || 'O.';
+    $('prefix-feedback').textContent = '';
+  }
+
+  $('prefix-edit').addEventListener('click', openPrefixEditor);
+  $('prefix-cancel').addEventListener('click', closePrefixEditor);
+
+  $('prefix-save').addEventListener('click', async () => {
+    const value = $('prefix-input').value.trim();
+    const feedback = $('prefix-feedback');
+    if (!value) {
+      feedback.textContent = 'Digite um prefixo antes de salvar.';
+      $('prefix-input').focus();
+      return;
+    }
+    if (/\\s/.test(value)) {
+      feedback.textContent = 'O prefixo não pode conter espaços.';
+      $('prefix-input').focus();
+      return;
+    }
+    const button = $('prefix-save');
+    button.disabled = true;
+    feedback.textContent = 'Salvando prefixo...';
+    try {
+      const result = await api('/api/guild/' + encodeURIComponent(id) + '/prefix', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefix: value })
+      });
+      $('prefix-value').textContent = result.prefix;
+      closePrefixEditor();
+      feedback.textContent = 'Prefixo salvo com sucesso.';
+    } catch (e) {
+      feedback.textContent = 'Não foi possível salvar: ' + e.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $('save-languages').addEventListener('click', async () => {
+    const button = $('save-languages');
+    const feedback = $('language-feedback');
+    button.disabled = true;
+    feedback.textContent = 'Salvando idioma dos comandos...';
+    try {
+      const result = await api('/api/guild/' + encodeURIComponent(id) + '/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ languages: { commands: $('command-language').value } })
+      });
+      $('command-language-current').textContent = languageName(result.languages?.commands || $('command-language').value);
+      feedback.textContent = 'Idioma dos comandos salvo.';
+    } catch (e) {
+      feedback.textContent = 'Não foi possível salvar: ' + e.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   $('save-daily').addEventListener('click', async () => {
     try {
@@ -194,6 +322,202 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (current && Array.from(selector.options).some((o) => o.value === current)) selector.value = current;
   }
 
+  function resetSorteioModelForm() {
+    $('sorteio-model-form').reset();
+    $('sorteio-model-id').value = '';
+    $('sorteio-model-description').value = '';
+    $('sorteio-model-default').checked = false;
+    $('sorteio-model-feedback').textContent = '';
+    $('sorteio-model-save').textContent = 'Salvar modelo';
+    $('sorteio-extra-enabled').checked = false;
+    $('sorteio-extra-config').classList.add('hidden');
+    $('sorteio-extra-rows').innerHTML = '';
+  }
+
+  function addSorteioExtraRow(entry = {}) {
+    const wrap = $('sorteio-extra-rows');
+    const row = document.createElement('div');
+    row.className = 'sorteio-extra-row';
+    const roleInput = document.createElement('input');
+    roleInput.type = 'text';
+    roleInput.className = 'sorteio-extra-role';
+    roleInput.setAttribute('list', 'sorteio-role-options');
+    roleInput.placeholder = 'Digite o nome do cargo';
+    roleInput.autocomplete = 'off';
+    roleInput.value = entry.roleName || (dropData?.roles || []).find(role => role.id === entry.roleId)?.name || '';
+    const roleId = document.createElement('input');
+    roleId.type = 'hidden';
+    roleId.className = 'sorteio-extra-role-id';
+    roleId.value = entry.roleId || '';
+    const amount = document.createElement('input');
+    amount.type = 'number';
+    amount.className = 'sorteio-extra-amount';
+    amount.min = '1';
+    amount.max = '100';
+    amount.step = '1';
+    amount.value = String(Math.max(1, Math.min(100, Number(entry.entries) || 1)));
+    amount.setAttribute('aria-label', 'Quantidade de entradas extras');
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn btn-danger';
+    remove.textContent = 'Remover';
+    roleInput.addEventListener('input', () => {
+      const match = (dropData?.roles || []).find(role => role.name.toLocaleLowerCase('pt-BR') === roleInput.value.trim().toLocaleLowerCase('pt-BR'));
+      roleId.value = match?.id || '';
+    });
+    remove.addEventListener('click', () => row.remove());
+    row.append(roleInput, roleId, amount, remove);
+    wrap.appendChild(row);
+  }
+
+  function fillSorteioRoleOptions() {
+    const list = $('sorteio-role-options');
+    if (!list) return;
+    list.innerHTML = '';
+    (dropData?.roles || []).forEach(role => {
+      const option = document.createElement('option');
+      option.value = role.name;
+      list.appendChild(option);
+    });
+  }
+
+  function collectSorteioExtraEntries() {
+    return Array.from(document.querySelectorAll('.sorteio-extra-row')).map(row => ({
+      roleId: row.querySelector('.sorteio-extra-role-id').value,
+      entries: Math.max(1, Math.min(100, Math.floor(Number(row.querySelector('.sorteio-extra-amount').value) || 1)))
+    }));
+  }
+
+  function renderSorteioModels(models) {
+    const wrap = $('sorteio-model-summary');
+    const count = $('sorteio-model-count');
+    if (!wrap || !count) return;
+    const items = Array.isArray(models) ? models : [];
+    count.textContent = items.length + (items.length === 1 ? ' modelo' : ' modelos');
+    $('sorteio-model-list-count').textContent = items.length + ' cadastrados';
+    wrap.innerHTML = '';
+    if (!items.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-config';
+      empty.textContent = 'Nenhum modelo salvo ainda. Use o botão “Criar modelo” para começar.';
+      wrap.appendChild(empty);
+      return;
+    }
+    items.forEach(model => {
+      const card = document.createElement('article');
+      card.className = 'template-editor';
+      const top = document.createElement('div');
+      top.className = 'template-editor-top';
+      const name = document.createElement('strong');
+      name.textContent = model.name || 'Modelo sem nome';
+      top.append(name);
+      const details = document.createElement('p');
+      details.textContent = model.description || 'Sem descrição.';
+      if (model.isDefault) {
+        const defaultTag = document.createElement('small');
+        defaultTag.className = 'setting-current-value';
+        defaultTag.textContent = '★ Modelo padrão de todos os sorteios';
+        card.append(top, details, defaultTag);
+      } else {
+        card.append(top, details);
+      }
+      const meta = document.createElement('small');
+      meta.textContent = 'Criado em ' + formatDate(model.createdAt);
+      const actions = document.createElement('div');
+      actions.className = 'sorteio-model-actions';
+      const edit = document.createElement('button');
+      edit.type = 'button'; edit.className = 'btn btn-secondary'; edit.textContent = 'Editar';
+      edit.addEventListener('click', () => openSorteioModelEditor(model));
+      const remove = document.createElement('button');
+      remove.type = 'button'; remove.className = 'btn btn-danger'; remove.textContent = 'Excluir';
+      remove.addEventListener('click', () => deleteSorteioModel(model.id));
+      actions.append(edit, remove);
+      card.append(meta, actions);
+      wrap.appendChild(card);
+    });
+  }
+
+  function openSorteioModelEditor(model) {
+    resetSorteioModelForm();
+    $('sorteio-model-id').value = model.id || '';
+    $('sorteio-model-name').value = model.name || '';
+    $('sorteio-model-description').value = model.description || '';
+    $('sorteio-model-default').checked = model.isDefault === true;
+    const extraEntries = Array.isArray(model.extraEntries) ? model.extraEntries : [];
+    $('sorteio-extra-enabled').checked = extraEntries.length > 0;
+    $('sorteio-extra-config').classList.toggle('hidden', extraEntries.length === 0);
+    fillSorteioRoleOptions();
+    $('sorteio-extra-rows').innerHTML = '';
+    extraEntries.forEach(entry => addSorteioExtraRow(entry));
+    $('sorteio-model-save').textContent = 'Salvar alterações';
+    $('sorteio-model-form').classList.remove('hidden');
+    $('sorteio-model-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function deleteSorteioModel(modelId) {
+    if (!confirm('Deseja realmente excluir este modelo de sorteio?')) return;
+    try {
+      const result = await api('/api/dashboard/guild/' + encodeURIComponent(id) + '/sorteio-models/' + encodeURIComponent(modelId), { method: 'DELETE' });
+      dropData.sorteioModels = result.sorteioModels || [];
+      renderSorteioModels(dropData.sorteioModels);
+    } catch (error) {
+      alert('Não foi possível excluir o modelo: ' + error.message);
+    }
+  }
+
+  $('sorteio-create-toggle').addEventListener('click', () => {
+    const form = $('sorteio-model-form');
+    if (form.classList.contains('hidden')) {
+      resetSorteioModelForm();
+      form.classList.remove('hidden');
+      $('sorteio-model-name').focus();
+    } else form.classList.add('hidden');
+  });
+  $('sorteio-model-cancel').addEventListener('click', () => {
+    $('sorteio-model-form').classList.add('hidden');
+    resetSorteioModelForm();
+  });
+  $('sorteio-extra-enabled').addEventListener('change', event => {
+    $('sorteio-extra-config').classList.toggle('hidden', !event.target.checked);
+    if (event.target.checked) fillSorteioRoleOptions();
+  });
+  $('sorteio-extra-add').addEventListener('click', () => {
+    fillSorteioRoleOptions();
+    addSorteioExtraRow();
+  });
+  $('sorteio-model-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = $('sorteio-model-save');
+    const feedback = $('sorteio-model-feedback');
+    button.disabled = true;
+    feedback.textContent = 'Salvando modelo...';
+    const payload = {
+      id: $('sorteio-model-id').value || undefined,
+      name: $('sorteio-model-name').value.trim(),
+      description: $('sorteio-model-description').value.trim(),
+      isDefault: $('sorteio-model-default').checked,
+      extraEntries: $('sorteio-extra-enabled').checked ? collectSorteioExtraEntries() : []
+    };
+    if (payload.extraEntries.some(entry => !entry.roleId)) {
+      feedback.textContent = 'Selecione um cargo válido da lista para cada entrada extra.';
+      button.disabled = false;
+      return;
+    }
+    try {
+      const result = await api('/api/dashboard/guild/' + encodeURIComponent(id) + '/sorteio-models', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      });
+      dropData.sorteioModels = result.sorteioModels || [];
+      renderSorteioModels(dropData.sorteioModels);
+      $('sorteio-model-form').classList.add('hidden');
+      resetSorteioModelForm();
+    } catch (error) {
+      feedback.textContent = 'Não foi possível salvar: ' + error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   async function loadDrops() {
     const d = await api('/api/dashboard/guild/' + encodeURIComponent(id) + '/drops');
     dropData = d;
@@ -216,6 +540,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     fillMultiSelect('drop-blocked-roles', d.roles, r.blockedRoleIds);
     renderExtraEntries(d.extraEntries || []);
     renderTemplates(d.templates || []);
+    renderSorteioModels(d.sorteioModels || []);
+    fillSorteioRoleOptions();
     $('drop-template').value = d.templateId || 'default';
     $('drop-winner-title').value = d.winnerTitle || '';
     $('drop-winner-result-color').value = /^#[0-9a-fA-F]{6}$/.test(d.winnerResultColor || '') ? d.winnerResultColor : (d.embedColor || '#8B5CF6');
@@ -249,7 +575,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('add-drop-template').addEventListener('click', () => {
     const templates = collectTemplates();
     const idNew = 'template-' + Date.now();
-    templates.push({ id: idNew, name: 'Novo modelo', title: '🎁 DROP EM ANDAMENTO', description: '**Prêmio:** {prize}\\n**Vencedores:** {winners_count}\\n**Termina:** {ends}\\n\\nClique em **Participar** para entrar.', footer: 'Aeternus · {participants} participante(s)', color: $('drop-color').value });
+    templates.push({ id: idNew, name: 'Novo modelo', title: '🎁 DROP EM ANDAMENTO', description: '**Prêmio:** {prize}\n**Vencedores:** {winners_count}\n**Termina:** {ends}\n\nClique em **Participar** para entrar.', footer: 'Aeternus · {participants} participante(s)', color: $('drop-color').value });
     renderTemplates(templates);
     $('drop-template').value = idNew;
   });

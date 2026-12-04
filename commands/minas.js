@@ -12,6 +12,7 @@ const {
 const eter = require('../utils/eter');
 const { resolveBet } = require('../utils/parseAmount');
 const { fmt, betFooter } = require('../utils/gameStyle');
+const { nextGameNumber } = require('../utils/gameNumbers');
 
 const COLS = 4;
 const ROWS = 4;
@@ -27,7 +28,6 @@ const BOMB_CHANCE = 0.26;
 const games = new Map();
 const processing = new Set();
 
-let matchCounter = 0;
 
 // Multiplicador clássico de Mines: risco justo × house edge
 function multAt(opened, bombs) {
@@ -352,7 +352,7 @@ function fullComponents(game, reveal = false) {
     return [...boardRows(game, ended), ...controlsRows(game)];
 }
 
-function makeGame(userId, amount, bombCount, fun, meta = {}) {
+async function makeGame(userId, amount, bombCount, fun, meta = {}) {
     const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     const bombs = new Set();
     const maxBombs = Math.min(Math.max(1, bombCount), MAX_BOMBS, TOTAL - 1);
@@ -360,7 +360,7 @@ function makeGame(userId, amount, bombCount, fun, meta = {}) {
 
     const g = {
         id,
-        partida: ++matchCounter,
+        partida: await nextGameNumber('minas'),
         userId,
         amount: fun && !meta.testMode ? 0 : amount,
         fun: !!fun,
@@ -454,7 +454,7 @@ module.exports = {
 
         let game;
         if (args[1] == null || args[1] === '') {
-            game = makeGame(message.author.id, 0, bombsRaw, true, { testMode });
+            game = await makeGame(message.author.id, 0, bombsRaw, true, { testMode });
         } else {
             const bet = resolveBet(args[1], testMode ? Number.MAX_SAFE_INTEGER : eter.get(message.author.id), { label: '✨' });
             if (!bet.ok) return message.reply('❌ Aposta inválida: ' + bet.error + '\nUse `O.minas <bombas> <valor>` (100–10.000.000 ✨).');
@@ -464,7 +464,7 @@ module.exports = {
                 );
             }
             if (!testMode) eter.remove(message.author.id, bet.amount, { reason: 'mines bet' });
-            game = makeGame(message.author.id, bet.amount, bombsRaw, false, { testMode });
+            game = await makeGame(message.author.id, bet.amount, bombsRaw, false, { testMode });
         }
 
         const msg = await message.reply({
@@ -492,13 +492,13 @@ module.exports = {
 
         if (!game) {
             return interaction
-                .reply({ content: 'Esta expedição expirou. Inicie outra com `O.minas <bombas> [valor]`.', ephemeral: true })
+                .reply({ content: 'Esta expedição expirou. Inicie outra com `O.minas <bombas> [valor]`.', flags: MessageFlags.Ephemeral })
                 .catch(() => {});
         }
 
         if (interaction.user.id !== game.userId) {
             return interaction
-                .reply({ content: 'Esta partida pertence a outra pessoa. Use `O.minas <bombas> [valor]` para jogar.', ephemeral: true })
+                .reply({ content: 'Esta partida pertence a outra pessoa. Use `O.minas <bombas> [valor]` para jogar.', flags: MessageFlags.Ephemeral })
                 .catch(() => {});
         }
 
@@ -511,7 +511,7 @@ module.exports = {
         try {
             if ((game.dead || game.cashed) && action !== 'refresh' && action !== 'again') {
                 return interaction
-                    .reply({ content: 'Esta partida terminou. Clique em **Nova expedição** para jogar novamente.', ephemeral: true })
+                    .reply({ content: 'Esta partida terminou. Clique em **Nova expedição** para jogar novamente.', flags: MessageFlags.Ephemeral })
                     .catch(() => {});
             }
 
@@ -520,7 +520,7 @@ module.exports = {
             if (action === 'again') {
                 if (!game.dead && !game.cashed) {
                     return interaction
-                        .reply({ content: 'Sua partida ainda está ativa. Termine-a antes de iniciar outra.', ephemeral: true })
+                        .reply({ content: 'Sua partida ainda está ativa. Termine-a antes de iniciar outra.', flags: MessageFlags.Ephemeral })
                         .catch(() => {});
                 }
 
@@ -544,7 +544,7 @@ module.exports = {
                         return interaction
                             .reply({
                                 content: '❌ Éter insuficiente: você precisa de ' + fmt(game.amount) + ' ✨ para repetir a aposta.',
-                                ephemeral: true
+                                flags: MessageFlags.Ephemeral
                             })
                             .catch(() => {});
                     }
@@ -567,7 +567,7 @@ module.exports = {
 
                 if (!channel) return;
 
-                const newGame = makeGame(
+                const newGame = await makeGame(
                     game.userId,
                     game.amount,
                     game.bombCount,
@@ -611,7 +611,7 @@ module.exports = {
                 const idx = pickRandom(game);
                 if (idx == null) {
                     return interaction
-                        .reply({ content: 'Não há casas livres nesta partida.', ephemeral: true })
+                        .reply({ content: 'Não há casas livres nesta partida.', flags: MessageFlags.Ephemeral })
                         .catch(() => {});
                 }
                 const res = openCell(game, idx);
@@ -629,7 +629,7 @@ module.exports = {
                 const opened = game.opened.size;
                 if (opened <= 0) {
                     return interaction
-                        .reply({ content: '🔒 Abra pelo menos um cristal antes de sacar.', ephemeral: true })
+                        .reply({ content: '🔒 Abra pelo menos um cristal antes de sacar.', flags: MessageFlags.Ephemeral })
                         .catch(() => {});
                 }
                 if (game.cashed) {
@@ -643,7 +643,7 @@ module.exports = {
                 if (win <= 0 && !game.fun && !game.testMode) {
                     game.cashed = false;
                     return interaction
-                        .reply({ content: '❌ Valor de saque inválido. Atualize o painel e tente novamente.', ephemeral: true })
+                        .reply({ content: '❌ Valor de saque inválido. Atualize o painel e tente novamente.', flags: MessageFlags.Ephemeral })
                         .catch(() => {});
                 }
 
@@ -657,7 +657,7 @@ module.exports = {
                         game.cashed = false;
                         game._lastWin = 0;
                         return interaction
-                            .reply({ content: '❌ Não foi possível concluir o saque. Tente novamente; se persistir, avise a equipe.', ephemeral: true })
+                            .reply({ content: '❌ Não foi possível concluir o saque. Tente novamente; se persistir, avise a equipe.', flags: MessageFlags.Ephemeral })
                             .catch(() => {});
                     }
                 }
@@ -671,7 +671,7 @@ module.exports = {
                 const idx = parseInt(parts[3], 10);
                 if (Number.isNaN(idx) || idx < 0 || idx >= TOTAL) {
                     return interaction
-                        .reply({ content: 'Casa inválida. Escolha uma das 16 casas do tabuleiro.', ephemeral: true })
+                        .reply({ content: 'Casa inválida. Escolha uma das 16 casas do tabuleiro.', flags: MessageFlags.Ephemeral })
                         .catch(() => {});
                 }
                 const res = openCell(game, idx);

@@ -2,8 +2,8 @@ const { REST, Routes } = require('discord.js');
 const { getToken, getClientId, getGuildId } = require('./env');
 
 const CATEGORY = {
-    addmoney: 'economia', removemoney: 'economia', saldo: 'economia', banco: 'economia',
-    depositar: 'economia', sacar: 'economia', beg: 'economia', rob: 'economia', pay: 'economia',
+    addmoney: 'eter', removemoney: 'eter', saldo: 'eter', banco: 'banco',
+    depositar: 'banco', sacar: 'banco', pay: 'economia',
     daily: 'economia', work: 'economia', crime: 'economia', slots: 'economia', cara: 'economia',
     ppt: 'diversao', dado: 'economia', blackjack: 'economia', minas: 'economia', drop: 'economia',
     ban: 'moderacao', kick: 'moderacao', mute: 'moderacao', unmute: 'moderacao', unban: 'moderacao',
@@ -19,8 +19,8 @@ const CATEGORY = {
 };
 
 const LABELS = {
-    addmoney: 'adicionar', removemoney: 'remover', saldo: 'saldo', banco: 'banco',
-    depositar: 'depositar', sacar: 'sacar', beg: 'pedir', rob: 'roubar', pay: 'pagar',
+    addmoney: 'adicionar', removemoney: 'remover', saldo: 'saldo', banco: 'ver',
+    depositar: 'depositar', sacar: 'sacar', pay: 'transferir',
     daily: 'diario', work: 'trabalho', crime: 'crime', slots: 'slots', cara: 'caraoucoroa',
     ppt: 'jokenpo', dado: 'dado', blackjack: 'blackjack', minas: 'minas', drop: 'drop',
     ban: 'banir', kick: 'expulsar', mute: 'silenciar', unmute: 'dessilenciar', unban: 'desbanir',
@@ -35,8 +35,26 @@ const LABELS = {
     stop: 'parar', queue: 'fila', volume: 'volume', nowplaying: 'tocando', loop: 'repetir'
 };
 
+const ROOT_SLASH_NAMES = {
+    addmoney: 'adicionar-eter',
+    removemoney: 'remover-eter',
+    saldo: 'ver-saldo',
+    banco: 'ver-banco',
+    depositar: 'depositar-eter',
+    sacar: 'sacar-eter',
+    rob: 'roubar',
+    pay: 'transferir-eter',
+    daily: 'daily'
+};
+
+const ROOT_SLASH_CATEGORY = new Set(Object.keys(ROOT_SLASH_NAMES));
+
+const GROUP_CATEGORIES = { eter: 'ECONOMIA', banco: 'ECONOMIA' };
+
 const GROUP_DESCRIPTIONS = {
-    economia: 'Saldo, banco e economia do Aeternus',
+    eter: 'Gerenciamento de Éter e saldo dos usuários',
+    banco: 'Consulta e movimentação do banco de Éter',
+    economia: 'Comandos de economia do Aeternus',
     moderacao: 'Ferramentas de moderação do servidor',
     servidor: 'Configurações e ferramentas do servidor',
     utilidades: 'Comandos úteis do Aeternus',
@@ -58,7 +76,7 @@ function collectSlashBody(client) {
     const sources = client.slash ? [...client.slash.values()] : [];
 
     for (const cmd of sources) {
-        if (!cmd?.data || (typeof cmd.executeSlash !== 'function' && typeof cmd.execute !== 'function')) continue;
+        if (!cmd?.data || cmd.name === 'beg' || (typeof cmd.executeSlash !== 'function' && typeof cmd.execute !== 'function')) continue;
         try {
             const json = typeof cmd.data.toJSON === 'function' ? cmd.data.toJSON() : { ...cmd.data };
             if (!json?.name) continue;
@@ -68,16 +86,20 @@ function collectSlashBody(client) {
                 : [];
             const hasNested = originalOptions.some(o => o.type === 1 || o.type === 2);
 
-            // Comandos que já possuem subcomandos próprios continuam sendo comandos raiz.
-            // Apenas normalizamos o nome para remover hífens; suas opções são preservadas.
-            if (hasNested || cmd.rootSlash === true) {
-                const rootName = safeName(json.name);
+            // Comandos de economia selecionados são registrados diretamente na raiz,
+            // sem grupo pai. Comandos com subcomandos próprios também permanecem na raiz.
+            if (hasNested || cmd.rootSlash === true || ROOT_SLASH_NAMES[cmd.name]) {
+                const rootName = ROOT_SLASH_NAMES[cmd.name] || safeName(json.name);
                 if (rootRoutes.has(rootName)) {
-                    console.warn('[slash] nome raiz duplicado após normalização:', rootName, '—', cmd.name);
+                    console.warn('[slash] nome raiz duplicado:', rootName, '—', cmd.name);
                     continue;
                 }
                 const rootJson = { ...json, name: rootName, options: originalOptions };
-                if (rootJson.description) rootJson.description = String(rootJson.description).slice(0, 100);
+                if (ROOT_SLASH_CATEGORY.has(cmd.name)) {
+                    rootJson.description = ('[ECONOMIA] ' + String(json.description || cmd.description || cmd.name)).slice(0, 100);
+                } else if (rootJson.description) {
+                    rootJson.description = String(rootJson.description).slice(0, 100);
+                }
                 rootRoutes.set(rootName, cmd);
                 routes.set('__root:' + rootName, cmd);
                 if (!groups.has('__root_commands__')) groups.set('__root_commands__', []);
@@ -98,7 +120,7 @@ function collectSlashBody(client) {
             groups.get(group).push({
                 type: 1,
                 name: sub,
-                description: String(json.description || cmd.description || cmd.name || sub).slice(0, 100),
+                description: ('[' + (GROUP_CATEGORIES[group] || String(group).toUpperCase()) + '] ' + String(json.description || cmd.description || cmd.name || sub)).slice(0, 100),
                 ...(originalOptions.length ? { options: originalOptions } : {})
             });
             routes.set(finalKey, cmd);

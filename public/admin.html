@@ -16,6 +16,7 @@
     <div class="admin-top-menu">
       <button id="admin-menu-btn" class="admin-menu-btn" type="button" aria-expanded="false" aria-controls="admin-menu-panel">☰ <span>Menu</span></button>
     </div>
+
     <div class="logo"><a href="/"><span class="logo-accent">AET</span>ERNUS</a></div>
     <div class="admin-nav">
       <span id="admin-user" class="admin-user">Carregando...</span>
@@ -34,54 +35,29 @@
 
     <div class="menu-cat">
       <div class="menu-cat-title">⌂ Visão geral</div>
+      <div class="menu-server-picker">
+        <img id="menu-server-icon" class="menu-server-icon hidden" alt="Foto do servidor selecionado">
+        <select id="menu-server-select" aria-label="Selecionar servidor" disabled>
+          <option value="">Carregando servidores...</option>
+        </select>
+      </div>
       <a class="active" href="#" data-panel="visao" data-system="visao">Resumo do servidor</a>
     </div>
 
     <div class="menu-cat">
       <div class="menu-cat-title">⚙️ Geral</div>
-      <a href="#" data-panel="geral" data-system="geral">Informações do servidor</a>
-      <a href="#" data-panel="geral" data-system="prefixo">Prefixo e idioma</a>
+      <a href="#" data-panel="geral" data-system="prefixo">⚙️ Prefixo e idioma</a>
     </div>
 
     <div class="menu-cat">
-      <div class="menu-cat-title">🎁 Economia</div>
-      <a href="#" data-panel="economia" data-system="daily">Daily (recompensa diária)</a>
+      <div class="menu-cat-title">✦ Personalização</div>
+      <a href="#" data-panel="comandos-personalizados" data-system="comandos-personalizados">⌨️ Comandos personalizados</a>
     </div>
-
     <div class="menu-cat">
-      <div class="menu-cat-title">🎉 Drops & Sorteios</div>
-      <a href="#" data-panel="drops" data-system="drop-ativacao">Ativação e publicação</a>
-      <a href="#" data-panel="drops" data-system="drop-req">Requisitos de participação</a>
-      <a href="#" data-panel="drops" data-system="drop-entries">Entradas extras por cargo</a>
-      <a href="#" data-panel="drops" data-system="drop-templates">Modelos de drop</a>
-      <a href="#" data-panel="drops" data-system="drop-result">Resultado e vencedores</a>
-    </div>
-
-    <div class="menu-cat">
-      <div class="menu-cat-title">🏅 Atividade</div>
-      <a href="#" data-panel="atividade" data-system="msg-roles">Cargos por mensagens</a>
-    </div>
-
-    <div class="menu-cat">
-      <div class="menu-cat-title">🛒 Loja</div>
-      <a href="#" data-panel="loja" data-system="loja">Ativar / desativar loja</a>
-      <a href="#" data-panel="loja" data-system="vips">VIPs cadastrados</a>
-    </div>
-
-    <div class="menu-cat">
-      <div class="menu-cat-title">🛡️ Moderação</div>
-      <a href="#" data-panel="moderacao" data-system="mod">Ban / kick / mute / avisos</a>
-      <a href="#" data-panel="moderacao" data-system="antispam">Anti-spam</a>
-    </div>
-
-    <div class="menu-cat">
-      <div class="menu-cat-title">🔐 Segurança</div>
-      <a href="#" data-panel="seguranca" data-system="security">Proteção do servidor</a>
-    </div>
-
-    <div class="menu-cat">
-      <div class="menu-cat-title">📋 Configurações</div>
-      <a href="#" data-panel="configuracoes" data-system="config">Configurações avançadas</a>
+      <div class="menu-cat-title">👋 Comunidade</div>
+      <a href="#" data-panel="boas-vindas" data-system="boas-vindas">👋 Boas-vindas</a>
+      <a href="#" data-panel="logs-servidor" data-system="logs-servidor">📜 Logs do servidor</a>
+      <a href="#" data-panel="criar-modelo-sorteios" data-system="criar-modelo-sorteios">🎟️ Criar modelo sorteios</a>
     </div>
 
   </nav>
@@ -89,38 +65,129 @@
 
 <main class="admin-container">
   <section class="admin-main">
-    <section id="visao-geral" class="admin-hero admin-hero-left">
-      <div class="server-heading">
-        <img id="server-icon" class="server-large-icon hidden" alt="Ícone do servidor">
-        <div>
-          <span class="admin-badge">ADMINISTRAÇÃO • SERVIDOR SELECIONADO</span>
-          <h1 id="selected-server-name">Carregando servidor...</h1>
-          <p id="selected-server-description">Carregando informações...</p>
-        </div>
-      </div>
-    </section>
+
 
     <section id="loading-state" class="admin-card">
       <div class="loader"></div><p>Carregando informações do servidor...</p>
     </section>
 
     <section id="admin-content" class="hidden">
-      <div id="panel-visao" class="system-panel server-info-grid" data-panel="visao">
+      <section id="panel-visao" class="system-panel" data-panel="visao">
+        <section id="visao-geral" class="admin-hero admin-hero-left">
+          <div class="server-heading">
+            <img id="server-icon" class="server-large-icon hidden" alt="Ícone do servidor">
+            <div>
+              <span class="admin-badge">ADMINISTRAÇÃO • SERVIDOR SELECIONADO</span>
+              <h1 id="selected-server-name">Carregando servidor...</h1>
+              <p id="selected-server-description">Carregando informações...</p>
+            </div>
+          </div>
+        </section>
         <article class="admin-card server-info-card"><span>👥</span><small>Membros</small><strong id="server-members">—</strong></article>
         <article class="admin-card server-info-card"><span>💬</span><small>Canais</small><strong id="server-channels">—</strong></article>
         <article class="admin-card server-info-card"><span>🎭</span><small>Cargos</small><strong id="server-roles">—</strong></article>
         <article class="admin-card server-info-card"><span>🚀</span><small>Nível de impulsos</small><strong id="server-boost">—</strong></article>
       </div>
+      </section>
 
       <section id="geral" class="admin-section system-panel hidden" data-panel="geral">
-        <div class="section-heading"><span>⚙️</span><div><h2>Geral</h2><p>Informações principais do servidor selecionado.</p></div></div>
-        <div class="server-details-grid">
-          <div><small>Nome</small><strong id="detail-name">—</strong></div>
-          <div><small>ID do servidor</small><strong id="detail-id">—</strong></div>
-          <div><small>Proprietário</small><strong id="detail-owner">—</strong></div>
-          <div><small>Criado em</small><strong id="detail-created">—</strong></div>
-          <div><small>Prefixo</small><strong id="detail-prefix">O.</strong></div>
-          <div><small>Idioma do servidor</small><strong id="detail-locale">—</strong></div>
+        <div class="section-heading"><span>⚙️</span><div><h2>Prefixo e idioma</h2><p>Personalize como você conversa com o Aeternus neste servidor.</p></div></div>
+        <article class="admin-card settings-intro-card">
+          <span class="settings-card-icon">✦</span>
+          <h3>Deixe o Aeternus do seu jeito</h3>
+          <p>Personalize o prefixo e o idioma dos comandos neste servidor.</p>
+        </article>
+        <article class="admin-card editable-setting-card">
+          <div class="editable-setting-copy">
+            <span class="setting-eyebrow">COMANDOS</span>
+            <h3>Prefixo do bot</h3>
+            <p>Use este símbolo antes dos comandos por mensagem.</p>
+            <strong id="prefix-value" class="setting-current-value">O.</strong>
+            <div id="prefix-editor" class="inline-editor hidden">
+              <input id="prefix-input" type="text" maxlength="5" autocomplete="off" aria-label="Novo prefixo" placeholder="Ex.: O.">
+              <div class="inline-editor-actions">
+                <button id="prefix-save" type="button" class="btn btn-primary">Salvar</button>
+                <button id="prefix-cancel" type="button" class="btn btn-secondary">Cancelar</button>
+              </div>
+            </div>
+            <p id="prefix-feedback" class="setting-status" aria-live="polite"></p>
+          </div>
+          <button id="prefix-edit" type="button" class="btn btn-secondary">Editar</button>
+        </article>
+
+        <article class="admin-card language-settings-card">
+          <div class="language-card-heading">
+            <div><span class="setting-eyebrow">IDIOMA</span><h3>Idioma dos comandos</h3><p>Escolha o idioma usado nas respostas e mensagens dos comandos do Aeternus neste servidor.</p></div>
+          </div>
+          <div class="language-setting-row">
+            <div><strong>Idioma dos comandos</strong><p>Esta preferência fica salva somente para este servidor.</p><span id="command-language-current" class="setting-current-value">Português (Brasil)</span></div>
+            <div class="language-edit-control"><label for="command-language">Idioma dos comandos</label><select id="command-language"><option value="pt-BR">Português (Brasil)</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option></select></div>
+          </div>
+          <div class="language-save-row"><p id="language-feedback" class="setting-status" aria-live="polite"></p><button id="save-languages" type="button" class="btn btn-primary">Salvar idioma</button></div>
+        </article>
+
+      </section>
+
+      <section id="boas-vindas" class="admin-section system-panel hidden" data-panel="boas-vindas">
+        <div class="section-heading"><span>👋</span><div><h2>Boas-vindas</h2><p>Configure a mensagem enviada quando alguém entrar no servidor.</p></div></div>
+        <article class="admin-card placeholder-card"><strong>Configuração de boas-vindas</strong><span>Área reservada para escolher canal, ativar mensagens e personalizar o texto de boas-vindas.</span><em>Em configuração</em></article>
+      </section>
+
+      <section id="logs-servidor" class="admin-section system-panel hidden" data-panel="logs-servidor">
+        <div class="section-heading"><span>📜</span><div><h2>Logs do servidor</h2><p>Ative os registros que deseja acompanhar. Cada categoria pode ser configurada separadamente.</p></div></div>
+        <article class="admin-card logs-master-card">
+          <div class="logs-master-copy"><span class="setting-eyebrow">CONTROLE GERAL</span><h3>Sistema de logs</h3><p>Ative ou desative o registro de eventos do servidor.</p></div>
+          <label class="logs-switch" for="logs-master-toggle"><input id="logs-master-toggle" type="checkbox"><span class="logs-switch-track" aria-hidden="true"></span><span id="logs-master-label">Desativado</span></label>
+        </article>
+        <div id="logs-categories" class="logs-categories is-disabled" aria-live="polite">
+          <article class="admin-card logs-category-card" data-log-category="saida">
+            <div class="logs-category-icon">🚪</div><div class="logs-category-copy"><h3>Saída de membros</h3><p>Registre quando membros saírem ou forem removidos do servidor.</p><div class="logs-category-actions"><label class="logs-switch" for="logs-saida-toggle"><input id="logs-saida-toggle" type="checkbox" disabled><span class="logs-switch-track" aria-hidden="true"></span><span>Ativar categoria</span></label><button type="button" class="btn btn-secondary logs-edit-btn" data-edit-log="saida" disabled>Editar</button></div></div>
+            <div class="logs-editor hidden" id="logs-editor-saida"><label for="logs-saida-channel">Canal de registro<select id="logs-saida-channel" disabled><option value="">Selecione um canal</option></select></label><p>Selecione o canal onde os eventos de saída serão publicados.</p><button type="button" class="btn btn-primary logs-save-btn" data-save-log="saida" disabled>Salvar</button><span class="setting-status" id="logs-saida-feedback" aria-live="polite"></span></div>
+          </article>
+          <article class="admin-card logs-category-card" data-log-category="punicao">
+            <div class="logs-category-icon">🛡️</div><div class="logs-category-copy"><h3>Punições</h3><p>Registre punições e ações de moderação realizadas no servidor.</p><div class="logs-category-actions"><label class="logs-switch" for="logs-punicao-toggle"><input id="logs-punicao-toggle" type="checkbox" disabled><span class="logs-switch-track" aria-hidden="true"></span><span>Ativar categoria</span></label><button type="button" class="btn btn-secondary logs-edit-btn" data-edit-log="punicao" disabled>Editar</button></div></div>
+            <div class="logs-editor hidden" id="logs-editor-punicao"><label for="logs-punicao-channel">Canal de registro<select id="logs-punicao-channel" disabled><option value="">Selecione um canal</option></select></label><p>Selecione o canal onde as punições serão publicadas.</p><button type="button" class="btn btn-primary logs-save-btn" data-save-log="punicao" disabled>Salvar</button><span class="setting-status" id="logs-punicao-feedback" aria-live="polite"></span></div>
+          </article>
+          <article class="admin-card logs-category-card" data-log-category="perfil">
+            <div class="logs-category-icon">🪪</div><div class="logs-category-copy"><h3>Edições de perfil</h3><p>Registre alterações no apelido e em informações visíveis dos membros, quando disponíveis.</p><div class="logs-category-actions"><label class="logs-switch" for="logs-perfil-toggle"><input id="logs-perfil-toggle" type="checkbox" disabled><span class="logs-switch-track" aria-hidden="true"></span><span>Ativar categoria</span></label><button type="button" class="btn btn-secondary logs-edit-btn" data-edit-log="perfil" disabled>Editar</button></div></div>
+            <div class="logs-editor hidden" id="logs-editor-perfil"><label for="logs-perfil-channel">Canal de registro<select id="logs-perfil-channel" disabled><option value="">Selecione um canal</option></select></label><p>Selecione o canal onde as alterações de perfil serão publicadas.</p><button type="button" class="btn btn-primary logs-save-btn" data-save-log="perfil" disabled>Salvar</button><span class="setting-status" id="logs-perfil-feedback" aria-live="polite"></span></div>
+          </article>
+          <article class="admin-card logs-category-card" data-log-category="mensagens">
+            <div class="logs-category-icon">💬</div><div class="logs-category-copy"><h3>Mensagens</h3><p>Registre eventos de edição e exclusão de mensagens, respeitando as permissões e os dados disponíveis.</p><div class="logs-category-actions"><label class="logs-switch" for="logs-mensagens-toggle"><input id="logs-mensagens-toggle" type="checkbox" disabled><span class="logs-switch-track" aria-hidden="true"></span><span>Ativar categoria</span></label><button type="button" class="btn btn-secondary logs-edit-btn" data-edit-log="mensagens" disabled>Editar</button></div></div>
+            <div class="logs-editor hidden" id="logs-editor-mensagens"><label for="logs-mensagens-channel">Canal de registro<select id="logs-mensagens-channel" disabled><option value="">Selecione um canal</option></select></label><p>Selecione o canal onde as edições e exclusões serão publicadas.</p><button type="button" class="btn btn-primary logs-save-btn" data-save-log="mensagens" disabled>Salvar</button><span class="setting-status" id="logs-mensagens-feedback" aria-live="polite"></span></div>
+          </article>
+        </div>
+        <p id="logs-system-feedback" class="setting-status" aria-live="polite"></p>
+      </section>
+
+
+      <section id="criar-modelo-sorteios" class="admin-section system-panel hidden" data-panel="criar-modelo-sorteios">
+        <div class="section-heading"><span>🎟️</span><div><h2>Modelos de sorteio</h2><p>Crie e organize modelos reutilizáveis diretamente pelo painel.</p></div></div>
+        <div class="admin-card drop-config-card">
+          <div class="config-header"><div><strong>Gerenciador de modelos</strong><p>Crie um modelo e ele ficará listado logo abaixo para edição ou exclusão.</p></div><span id="sorteio-model-count" class="setting-current-value">0 modelos</span></div>
+          <button id="sorteio-create-toggle" type="button" class="btn btn-primary">＋ Criar modelo</button>
+          <form id="sorteio-model-form" class="sorteio-model-form hidden">
+            <input id="sorteio-model-id" type="hidden">
+            <label>Nome do modelo *<input id="sorteio-model-name" maxlength="60" required placeholder="Ex.: Sorteio semanal"></label>
+            <label>Descrição<textarea id="sorteio-model-description" maxlength="500" rows="3" placeholder="Descreva este modelo (opcional)"></textarea></label>
+            <div class="sorteio-extra-toggle">
+              <label class="logs-switch" for="sorteio-model-default"><input id="sorteio-model-default" type="checkbox"><span class="logs-switch-track" aria-hidden="true"></span><span>Usar este modelo como padrão em todos os sorteios</span></label>
+              <p>Este modelo será aplicado automaticamente aos novos sorteios. Apenas um modelo pode ser o padrão.</p>
+            </div>
+            <div class="sorteio-extra-toggle">
+              <label class="logs-switch" for="sorteio-extra-enabled"><input id="sorteio-extra-enabled" type="checkbox"><span class="logs-switch-track" aria-hidden="true"></span><span>Ativar entradas extras</span></label>
+              <p>Defina quantas entradas adicionais cada cargo receberá.</p>
+            </div>
+            <div id="sorteio-extra-config" class="sorteio-extra-config hidden">
+              <datalist id="sorteio-role-options"></datalist>
+              <div id="sorteio-extra-rows" class="sorteio-extra-rows"></div>
+              <button id="sorteio-extra-add" type="button" class="btn btn-secondary">＋ Adicionar cargo</button>
+            </div>
+            <p id="sorteio-model-feedback" class="setting-status" aria-live="polite"></p>
+            <div class="drop-save-bar"><button id="sorteio-model-cancel" type="button" class="btn btn-secondary">Cancelar</button><button id="sorteio-model-save" type="submit" class="btn btn-primary">Salvar modelo</button></div>
+          </form>
+          <div class="sorteio-model-list-heading"><strong>Modelos salvos</strong><span id="sorteio-model-list-count">0 cadastrados</span></div>
+          <div id="sorteio-model-summary" class="template-list" aria-live="polite"><div class="empty-config">Carregando modelos...</div></div>
         </div>
       </section>
 
@@ -138,7 +205,6 @@
 
       <section id="drops" class="admin-section system-panel hidden" data-panel="drops">
         <div class="section-heading"><span>🎉</span><div><h2>Drops & Sorteios</h2><p>Controle completo dos drops, participantes, modelos e resultados do servidor.</p></div></div>
-
         <article class="admin-card drop-config-card">
           <div class="config-header"><div><strong>Ativação e publicação</strong><p>Defina como o sistema de drops será utilizado neste servidor.</p></div><label class="switch-line"><input id="drop-enabled" type="checkbox"><span>Ativado</span></label></div>
           <div class="form-grid">
@@ -148,7 +214,6 @@
             <label>Modelo ativo<select id="drop-template"></select><small>Escolha o modelo utilizado nos novos drops.</small></label>
           </div>
         </article>
-
         <article class="admin-card drop-config-card">
           <div class="config-header"><div><strong>Requisitos de participação</strong><p>Você pode combinar requisitos. Cargos de bypass ignoram estes requisitos.</p></div></div>
           <div class="form-grid four">
@@ -168,19 +233,16 @@
             <label>Cargos que não podem participar<select id="drop-blocked-roles" multiple></select><small>Bloqueio tem prioridade sobre bypass.</small></label>
           </div>
         </article>
-
         <article class="admin-card drop-config-card">
           <div class="config-header"><div><strong>Entradas extras por cargo</strong><p>Aumente a chance de determinados cargos com entradas adicionais.</p></div><button id="add-drop-entry" type="button" class="btn btn-secondary">+ Adicionar cargo</button></div>
           <div id="drop-extra-entries" class="repeat-list"></div>
           <div id="drop-entry-empty" class="empty-config">Nenhuma entrada extra configurada.</div>
         </article>
-
         <article class="admin-card drop-config-card">
           <div class="config-header"><div><strong>Modelos de drop</strong><p>Crie modelos reutilizáveis para padronizar os embeds.</p></div><button id="add-drop-template" type="button" class="btn btn-secondary">+ Novo modelo</button></div>
           <div id="drop-templates" class="template-list"></div>
           <div class="template-help">Variáveis disponíveis: <code>{prize}</code> <code>{winners_count}</code> <code>{ends}</code> <code>{host}</code> <code>{participants}</code></div>
         </article>
-
         <article class="admin-card drop-config-card">
           <div class="config-header"><div><strong>Resultado e vencedores</strong><p>Personalize a mensagem final, a entrega aos vencedores e o reroll.</p></div></div>
           <div class="form-grid">
@@ -203,7 +265,6 @@
             <label>Falha na entrega<textarea id="drop-delivery-failure" rows="2" maxlength="1000" placeholder="Nao foi possivel entregar automaticamente o premio."></textarea></label>
           </div>
         </article>
-
         <div class="drop-save-bar"><span id="drop-status" class="setting-status"></span><button id="save-drops" class="btn btn-primary">Salvar configurações de Drops</button></div>
       </section>
 
@@ -211,7 +272,6 @@
         <div class="section-heading"><span>🏅</span><div><h2>Atividade</h2><p>Categoria reservada para os sistemas de atividade do Aeternus.</p></div></div>
         <article class="admin-card placeholder-card"><strong>Cargos por mensagens</strong><span>Configure metas, cargos e notificações de atividade.</span><em>Em configuração</em></article>
       </section>
-
       <section id="loja" class="admin-section system-panel hidden" data-panel="loja">
         <div class="section-heading"><span>🛒</span><div><h2>Loja</h2><p>Controle a disponibilidade da loja deste servidor.</p></div></div>
         <article class="admin-card admin-setting-card">
@@ -220,17 +280,14 @@
           <span id="shop-feedback" class="setting-status"></span>
         </article>
       </section>
-
       <section id="moderacao" class="admin-section system-panel hidden" data-panel="moderacao">
         <div class="section-heading"><span>🛡️</span><div><h2>Moderação</h2><p>Categoria reservada para as ferramentas de moderação.</p></div></div>
         <article class="admin-card placeholder-card"><strong>Moderação do servidor</strong><span>Banimentos, expulsões, silenciamento, avisos e controle de canais.</span><em>Em configuração</em></article>
       </section>
-
       <section id="seguranca" class="admin-section system-panel hidden" data-panel="seguranca">
         <div class="section-heading"><span>🔐</span><div><h2>Segurança</h2><p>Categoria reservada para proteção e permissões.</p></div></div>
         <article class="admin-card placeholder-card"><strong>Proteção do servidor</strong><span>Recursos de segurança e controle de acesso.</span><em>Em configuração</em></article>
       </section>
-
       <section id="configuracoes" class="admin-section system-panel hidden" data-panel="configuracoes">
         <div class="section-heading"><span>📋</span><div><h2>Configurações</h2><p>Dados gerais usados pelo Aeternus neste servidor.</p></div></div>
         <article class="admin-card placeholder-card"><strong>Configurações avançadas</strong><span>Mais opções administrativas serão adicionadas aqui.</span><em>Em configuração</em></article>
@@ -302,7 +359,8 @@
     });
   });
 
-  // default: só informações do servidor
+
+
   showPanel('visao');
 
   var startX = 0;
@@ -325,14 +383,11 @@
     var dx = endX - startX;
     var dy = Math.abs(endY - startY);
     if (dy > 80) return;
-
     if (!panel.classList.contains('open') && startX <= edgeZone && dx > 60) {
       openMenu();
       return;
     }
-    if (panel.classList.contains('open') && dx < -60) {
-      closeMenu();
-    }
+    if (panel.classList.contains('open') && dx < -60) closeMenu();
   }, { passive: true });
 
   var mouseDown = false;
@@ -351,13 +406,150 @@
       openMenu();
       return;
     }
-    if (panel.classList.contains('open') && dx < -80) {
-      closeMenu();
-    }
+    if (panel.classList.contains('open') && dx < -80) closeMenu();
   });
 })();
 </script>
+<script>
+(function () {
+  var master = document.getElementById('logs-master-toggle');
+  var masterLabel = document.getElementById('logs-master-label');
+  var categories = document.getElementById('logs-categories');
+  if (!master || !categories) return;
+  var names = ['saida', 'punicao', 'perfil', 'mensagens'];
+  var labels = {saida:'Saída de membros',punicao:'Punições',perfil:'Edições de perfil',mensagens:'Mensagens'};
+  var variables = ['{user}', '{user.id}', '{user.tag}', '{user.username}', '{user.mention}', '{server}', '{server.name}', '{server.id}', '{channel}', '{channel.name}', '{channel.id}', '{timestamp}', '{reason}', '{moderator}', '{moderator.mention}', '{message}', '{message.id}', '{message.content}', '{old}', '{new}', '{count}'];
+
+  function editorMarkup(name) {
+    return '<div class="logs-editor-fields">' +
+      '<section class="logs-config-card"><h4>Canal e duração</h4>' +
+      '<label>Canal onde o bot vai enviar<select id="logs-'+name+'-channel"><option value="">Selecione um canal (a integração com o Discord será conectada depois)</option></select></label>' +
+      '<p class="logs-muted-help">As mensagens deste tipo de evento serão enviadas para o canal selecionado.</p>' +
+      '<label class="logs-retention-row"><input type="checkbox" id="logs-'+name+'-retention"> Ativar duração do registro</label>' +
+      '<p class="logs-muted-help">Quando ativado, o registro terá uma duração configurável antes de ser removido, se o bot e as permissões permitirem.</p>' +
+      '<div class="logs-retention-options hidden" id="logs-'+name+'-retention-options"><label>Duração<select id="logs-'+name+'-duration"><option value="1">1 dia</option><option value="7" selected>7 dias</option><option value="14">14 dias</option><option value="30">30 dias</option><option value="90">90 dias</option></select></label></div>' +
+      '</section>' +
+      '<section class="logs-config-card"><h4>Personalizar mensagem</h4>' +
+      '<label>Mensagem em texto<textarea id="logs-'+name+'-message" rows="3" maxlength="2000">📋 Registro: '+labels[name]+'</textarea></label>' + (name==='perfil' ? '<label>Nome antes<input id="logs-'+name+'-before-name" value="{old.name}" placeholder="Nome anterior"></label><label>Nome depois<input id="logs-'+name+'-after-name" value="{new.name}" placeholder="Nome atualizado"></label>' : '') + (name==='mensagens' ? '<label>Mensagem anterior<textarea id="logs-'+name+'-before-message" rows="3" placeholder="{old}">{old}</textarea></label><label>Mensagem editada<textarea id="logs-'+name+'-after-message" rows="3" placeholder="{new}">{new}</textarea></label>' : '') +
+      '<p class="logs-muted-help">Você pode usar as variáveis abaixo. Algumas só têm valor quando o evento fornece essa informação.</p>' +
+      '<div class="logs-variable-list">'+variables.map(function(v){return '<button type="button" class="logs-variable" data-insert-variable="'+name+'" data-value="'+v+'">'+v+'</button>';}).join('')+'</div>' +
+      '<h4>Embed (opcional)</h4>' +
+      '<div class="logs-form-grid"><label>Título<input id="logs-'+name+'-title" maxlength="256" value="'+labels[name]+'"></label><label>Cor<input id="logs-'+name+'-color" type="color" value="#8B5CF6"></label>' +
+      '<label>Autor<input id="logs-'+name+'-author" maxlength="256" placeholder="Nome do autor"></label><label>URL do autor<input id="logs-'+name+'-author-url" type="url" placeholder="https://..."></label>' +
+      '<label>Link 1 — texto<input id="logs-'+name+'-link1-label" maxlength="80" placeholder="Abrir detalhes"></label><label>Link 1 — URL<input id="logs-'+name+'-link1-url" type="url" placeholder="https://..."></label>' +
+      '</div>' +
+      '<label>Descrição<textarea id="logs-'+name+'-description" rows="4" maxlength="4000" placeholder="Descreva o evento...">{user} — evento registrado em {server.name}.</textarea></label>' +
+      '<label>Rodapé<input id="logs-'+name+'-footer" maxlength="2048" placeholder="Aeternus • Logs"></label>' +
+      '<label>URL da imagem<input id="logs-'+name+'-image" type="url" placeholder="https://..."></label>' +
+      '<label>URL da miniatura<input id="logs-'+name+'-thumbnail" type="url" placeholder="https://..."></label>' +
+      '<div class="logs-preview-wrap"><h4>Prévia em tempo real</h4><div id="logs-'+name+'-preview" class="logs-live-preview"><div class="logs-preview-author"></div><strong class="logs-preview-title">'+labels[name]+'</strong><p class="logs-preview-description"></p><div class="logs-preview-image hidden"></div><small class="logs-preview-footer"></small><div class="logs-preview-links"></div></div></div>' +
+      '<div class="logs-editor-actions"><button type="button" class="btn btn-primary logs-save-btn" data-save-log="'+name+'">Salvar configuração</button><span class="setting-status" id="logs-'+name+'-feedback" aria-live="polite"></span></div>' +
+      '</section></div>';
+  }
+
+  var overlay = document.createElement('div');
+  overlay.id = 'logs-editor-screen';
+  overlay.className = 'logs-editor-screen hidden';
+  overlay.innerHTML = '<header class="logs-editor-screen-head"><button type="button" id="logs-editor-back" class="btn btn-secondary">← Voltar aos logs</button><div><span class="setting-eyebrow">AETERNUS • CONFIGURAÇÃO</span><h2 id="logs-screen-title">Editar log</h2></div></header><div id="logs-editor-screen-body"></div>';
+  document.body.appendChild(overlay);
+  var editorHome = {};
+  names.forEach(function(name){
+    var editor = document.getElementById('logs-editor-'+name);
+    if (editor) {
+      editor.innerHTML = editorMarkup(name);
+      editorHome[name] = editor.parentNode;
+    }
+  });
+  function closeEditorScreen() {
+    overlay.classList.add('hidden');
+    names.forEach(function(name){
+      var editor=document.getElementById('logs-editor-'+name);
+      var home=editorHome[name];
+      if(editor&&home) home.appendChild(editor);
+      if(editor) editor.classList.add('hidden');
+    });
+  }
+  document.getElementById('logs-editor-back').addEventListener('click',closeEditorScreen);
+
+
+  function updatePreview(name) {
+    var get = function(suffix){var el=document.getElementById('logs-'+name+'-'+suffix);return el?el.value:'';};
+    var preview = document.getElementById('logs-'+name+'-preview');
+    if (!preview) return;
+    preview.style.borderLeftColor = get('color') || '#8B5CF6';
+    preview.querySelector('.logs-preview-author').textContent = get('author');
+    preview.querySelector('.logs-preview-title').textContent = get('title') || labels[name];
+    preview.querySelector('.logs-preview-description').textContent = get('description') || get('message') || 'A prévia da mensagem aparecerá aqui.';
+    preview.querySelector('.logs-preview-footer').textContent = get('footer');
+    var image = preview.querySelector('.logs-preview-image');
+    if (get('image')) { image.classList.remove('hidden'); image.textContent = 'Imagem: '+get('image'); } else { image.classList.add('hidden'); image.textContent=''; }
+    var links = preview.querySelector('.logs-preview-links');
+    links.innerHTML = '';
+    [1,2].forEach(function(n){var label=get('link'+n+'-label'),url=get('link'+n+'-url');if(label&&url){var a=document.createElement('span');a.textContent=label+' ↗';links.appendChild(a);}});
+  }
+
+  function updateMasterState() {
+    var enabled = master.checked;
+    masterLabel.textContent = enabled ? 'Ativado' : 'Desativado';
+    categories.classList.toggle('hidden', !enabled);
+    categories.classList.toggle('is-disabled', !enabled);
+    names.forEach(function(name){
+      var toggle=document.getElementById('logs-'+name+'-toggle');
+      var edit=document.querySelector('[data-edit-log="'+name+'"]');
+      toggle.disabled=!enabled;
+      edit.disabled=!enabled;
+      edit.classList.toggle('hidden',!enabled);
+      if(!enabled){
+        document.getElementById('logs-editor-'+name).classList.add('hidden');
+        toggle.checked=false;
+      }
+    });
+    document.getElementById('logs-system-feedback').textContent = enabled
+      ? 'Sistema ativado na interface. Configure cada categoria em Editar.'
+      : 'Ative o sistema de logs para exibir as categorias.';
+  }
+  master.addEventListener('change',updateMasterState);
+
+  names.forEach(function(name){
+    var toggle=document.getElementById('logs-'+name+'-toggle');
+    var edit=document.querySelector('[data-edit-log="'+name+'"]');
+    var editor=document.getElementById('logs-editor-'+name);
+    toggle.addEventListener('change',function(){
+      edit.disabled=!master.checked;
+      document.getElementById('logs-'+name+'-feedback').textContent=toggle.checked?'Categoria ativada na interface.':'Categoria desativada.';
+      if(!toggle.checked) editor.classList.add('hidden');
+    });
+    edit.addEventListener('click',function(){
+      if(!master.checked)return;
+      document.getElementById('logs-screen-title').textContent='Editar • '+labels[name];
+      overlay.querySelector('#logs-editor-screen-body').appendChild(editor);
+      editor.classList.remove('hidden');
+      overlay.classList.remove('hidden');
+      editor.querySelectorAll('input,textarea,select').forEach(function(el){el.oninput=function(){updatePreview(name);};});
+      updatePreview(name);
+    });
+    var retention=document.getElementById('logs-'+name+'-retention');
+    retention.addEventListener('change',function(){document.getElementById('logs-'+name+'-retention-options').classList.toggle('hidden',!retention.checked);});
+    editor.addEventListener('click',function(e){
+      var variable=e.target.closest('[data-insert-variable="'+name+'"]');
+      if(variable){
+        var field=document.getElementById('logs-'+name+'-message');
+        var token=variable.getAttribute('data-value');
+        var a=field.selectionStart,b=field.selectionEnd;
+        field.value=field.value.slice(0,a)+token+field.value.slice(b);
+        field.focus();field.selectionStart=field.selectionEnd=a+token.length;updatePreview(name);
+      }
+    });
+    editor.querySelector('[data-save-log="'+name+'"]').addEventListener('click',function(){
+      var channel=document.getElementById('logs-'+name+'-channel');
+      document.getElementById('logs-'+name+'-feedback').textContent=channel.value?'Configuração preparada na interface; a gravação real será ligada ao backend.':'Selecione um canal. A lista de canais será conectada ao Discord na próxima etapa.';
+    });
+    updatePreview(name);
+  });
+  updateMasterState();
+})();
+</script>
 <script src="/admin-panel.js"></script>
-    <script src="dashboard-app.js"></script>
+<script src="dashboard-app.js"></script>
 </body>
 </html>

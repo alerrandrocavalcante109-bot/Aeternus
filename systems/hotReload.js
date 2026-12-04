@@ -45,31 +45,20 @@ function handleFileChange(client, dir, filename) {
     const relativePath = path.relative(ROOT_DIR, fullPath);
 
     debounce('file:' + fullPath, () => {
-        // Se o arquivo modificado for um comando
         if (fullPath.startsWith(COMMANDS_DIR)) {
             const relativeCmd = path.relative(COMMANDS_DIR, fullPath);
             const r = loadCommandFile(client, relativeCmd, { quiet: true });
-            if (r.ok) {
-                console.log(`🔄 [hotReload] comando recarregado: ${r.name}${r.slash ? ' (/' + r.slash + ')' : ''}`);
-            } else {
-                console.warn(`🔄 [hotReload] falha no comando ${relativeCmd}: ${r.error}`);
-            }
+            if (r.ok) console.log(`🔄 [hotReload] comando recarregado: ${r.name}${r.slash ? ' (/' + r.slash + ')' : ''}`);
+            else console.warn(`🔄 [hotReload] falha no comando ${relativeCmd}: ${r.error}`);
             return;
         }
-
-        // Se o arquivo modificado for um sistema
         if (fullPath.startsWith(SYSTEMS_DIR)) {
             const relativeSys = path.relative(SYSTEMS_DIR, fullPath);
             const r = loadSystemFile(client, relativeSys, { quiet: true });
-            if (r.ok) {
-                console.log(`🔄 [hotReload] sistema recarregado: ${r.name}`);
-            } else {
-                console.warn(`🔄 [hotReload] falha no sistema ${relativeSys}: ${r.error}`);
-            }
+            if (r.ok) console.log(`🔄 [hotReload] sistema recarregado: ${r.name}`);
+            else console.warn(`🔄 [hotReload] falha no sistema ${relativeSys}: ${r.error}`);
             return;
         }
-
-        // Para qualquer outro arquivo .js (utils, panels, index.js, etc.)
         try {
             const resolved = require.resolve(fullPath);
             delete require.cache[resolved];

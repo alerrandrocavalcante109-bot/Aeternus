@@ -1,7 +1,11 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const cookieParser = require('cookie-parser');
+
+// Identificador novo a cada inicialização para renovar a URL dos scripts do painel.
+const PANEL_BOOT_ID = crypto.randomBytes(12).toString('hex');
 const { getSettings, setSettings, getPrefix } = require('../utils/settings');
 const player = require('../utils/player');
 const xp = require('../utils/xp');
@@ -11,9 +15,38 @@ const { setupAuth, requireAuth, requireGuildManager, fetchGuildsForSession } = r
 
 function startWeb(client) {
     const app = express();
+    app.disable('x-powered-by');
     app.use(express.json({ limit: '6mb' }));
-    app.use(express.urlencoded({ extended: true }));
+    app.use(express.urlencoded({ extended: true, limit: '1mb' }));
     app.use(cookieParser());
+
+    // Cabeçalhos defensivos e proteção básica contra requisições cross-origin.
+    app.use((req, res, next) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('X-Frame-Options', 'DENY');
+        res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        if (req.path.startsWith('/api/')) {
+            res.setHeader('Cache-Control', 'no-store, max-age=0');
+            res.setHeader('Pragma', 'no-cache');
+        }
+        if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+            const origin = String(req.get('origin') || '').trim();
+            const referer = String(req.get('referer') || '').trim();
+            let supplied = origin;
+            if (!supplied && referer) {
+                try { supplied = new URL(referer).origin; } catch (_) { supplied = 'invalid'; }
+            }
+            const host = String(req.get('host') || '');
+            if (req.path.startsWith('/api/') && !supplied) {
+                return res.status(403).json({ ok: false, error: 'origem_obrigatoria' });
+            }
+            if (supplied && supplied !== 'http://' + host && supplied !== 'https://' + host) {
+                return res.status(403).json({ ok: false, error: 'origem_nao_permitida' });
+            }
+        }
+        next();
+    });
 
     const publicDir = path.join(__dirname, '..', 'public');
 
@@ -28,7 +61,7 @@ function startWeb(client) {
                     content = content.replace('</head>', '    <link rel="stylesheet" href="dashboard.css">\n</head>');
                 }
                 if (!content.includes('dashboard-app.js')) {
-                    content = content.replace('</body>', '    <script src="dashboard-app.js"></script>\n</body>');
+                    content = content.replace('</body>', '    <script src="dashboard-app.js?v=' + PANEL_BOOT_ID + '"></script>\n</body>');
                 }
                 res.setHeader('Content-Type', 'text/html');
                 return res.send(content);
@@ -94,6 +127,62 @@ function startWeb(client) {
         });
     });
 
+    app.post('/api/dashboard/guild/:id/sorteio-models', requireGuildManager, (req, res) => {
+        const g = client.guilds.cache.get(req.params.id);
+        if (!g) return res.status(404).json({ ok: false, error: 'Servidor não encontrado.' });
+        const body = req.body || {};
+        const name = String(body.name || '').trim().slice(0, 60);
+        const description = String(body.description || '').trim().slice(0, 500);
+        if (!name) return res.status(400).json({ ok: false, error: 'Informe o nome do modelo.' });
+        const settings = getSettings(req.params.id);
+        const models = Array.isArray(settings.drops?.sorteioModels) ? settings.drops.sorteioModels.slice() : [];
+        const modelId = String(body.id || '');
+        const existingIndex = modelId ? models.findIndex(item => item.id === modelId) : -1;
+        if (modelId && existingIndex < 0) return res.status(404).json({ ok: false, error: 'Modelo não encontrado.' });
+        const previous = existingIndex >= 0 ? models[existingIndex] : {};
+        const model = {
+            ...previous,
+            id: existingIndex >= 0 ? modelId : 'sorteio-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+            name,
+            description,
+            isDefault: body.isDefault === true,
+            prize: previous.prize || 'Não definido',
+            winners: previous.winners || 1,
+            durationLabel: previous.durationLabel || 'Não definida',
+            durationMs: previous.durationMs || 0,
+            extraEntries: Array.isArray(body.extraEntries)
+                ? body.extraEntries.slice(0, 30).map(entry => ({
+                    roleId: String(entry.roleId || ''),
+                    entries: Math.max(1, Math.min(100, Math.floor(Number(entry.entries) || 1))),
+                    label: ''
+                })).filter(entry => g.roles.cache.has(entry.roleId))
+                : (Array.isArray(previous.extraEntries) ? previous.extraEntries : []),
+            bypassRoleIds: Array.isArray(previous.bypassRoleIds) ? previous.bypassRoleIds : [],
+            blockedRoleIds: Array.isArray(previous.blockedRoleIds) ? previous.blockedRoleIds : [],
+            createdAt: previous.createdAt || new Date().toISOString(),
+            createdBy: previous.createdBy || (req.auth?.session?.user?.id || null),
+            updatedAt: existingIndex >= 0 ? new Date().toISOString() : null
+        };
+        if (existingIndex >= 0) models[existingIndex] = model;
+        else models.unshift(model);
+        if (model.isDefault) {
+            models.forEach(item => {
+                if (item.id !== model.id) item.isDefault = false;
+            });
+        }
+        setSettings(req.params.id, { drops: { sorteioModels: models.slice(0, 100) } });
+        return res.json({ ok: true, model, sorteioModels: models.slice(0, 100) });
+    });
+
+    app.delete('/api/dashboard/guild/:id/sorteio-models/:modelId', requireGuildManager, (req, res) => {
+        const settings = getSettings(req.params.id);
+        const models = Array.isArray(settings.drops?.sorteioModels) ? settings.drops.sorteioModels : [];
+        const next = models.filter(item => item.id !== req.params.modelId);
+        if (next.length === models.length) return res.status(404).json({ ok: false, error: 'Modelo não encontrado.' });
+        setSettings(req.params.id, { drops: { sorteioModels: next } });
+        return res.json({ ok: true, sorteioModels: next });
+    });
+
     app.get('/api/dashboard/guild/:id/drops', requireGuildManager, (req, res) => {
         const g = client.guilds.cache.get(req.params.id);
         if (!g) return res.status(404).json({ ok: false, error: 'Servidor não encontrado.' });
@@ -118,6 +207,7 @@ function startWeb(client) {
             deliveryFailureMessage: d.deliveryFailureMessage || '',
             templateId: d.templateId || 'default',
             templates: Array.isArray(d.templates) ? d.templates : [],
+            sorteioModels: Array.isArray(d.sorteioModels) ? d.sorteioModels : [],
             requirements: d.requirements || {},
             extraEntries: Array.isArray(d.extraEntries) ? d.extraEntries : [],
             channels: g.channels.cache
@@ -261,8 +351,19 @@ function startWeb(client) {
     });
 
     app.post('/api/guild/:id/settings', requireGuildManager, (req, res) => {
-        setSettings(req.params.id, req.body || {});
-        res.json({ ok: true });
+        const body = req.body || {};
+        const allowed = new Set(['pt-BR', 'en', 'es', 'fr', 'de']);
+        const patch = {};
+        if (body.languages && typeof body.languages === 'object') {
+            const current = getSettings(req.params.id).languages || {};
+            const commands = body.languages.commands === undefined ? (current.commands || 'pt-BR') : String(body.languages.commands);
+            if (!allowed.has(commands)) {
+                return res.status(400).json({ ok: false, error: 'Idioma não suportado.' });
+            }
+            patch.languages = { commands };
+        }
+        const saved = setSettings(req.params.id, patch);
+        return res.json({ ok: true, languages: saved.languages || { commands: 'pt-BR' } });
     });
 
     // Limite simples de requisições por sessão/IP para APIs de jogo.
@@ -354,6 +455,9 @@ function startWeb(client) {
         if (!result.ok) return res.status(400).json(result);
         return res.json(result);
     });
+
+    // Sistema de masmorra temporariamente desativado: bloqueia leitura e ações da API.
+    app.use('/api/dungeon', (req, res) => res.status(503).json({ error: 'O sistema de masmorra está temporariamente desativado.' }));
 
     app.get('/api/dungeon/:id', requireAuth, rateLimit(), (req, res) => {
         const match = dungeon.getDungeonMatch(req.params.id);
