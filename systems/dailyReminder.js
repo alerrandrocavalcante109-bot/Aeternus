@@ -77,27 +77,10 @@ function buildEmbed(user, st) {
     const min = st.dailyMin ?? 5000;
     const max = st.dailyMax ?? 15000;
     const multiplier = Number(st.multiplier || 1);
-    const inactiveDays = daily.daysSince(st.last);
     const embed = new EmbedBuilder()
         .setFooter({ text: 'AETERNUS ECONOMY • Notificação diária' })
         .setTimestamp();
 
-    if (inactiveDays === 6) {
-        return embed
-            .setColor(0xf59e0b)
-            .setTitle('⚠️ Sua sequência precisa de atenção')
-            .setDescription([
-                `Olá, **${name}**.`,
-                '',
-                'Faz **6 dias** desde seu último resgate diário.',
-                `Sua sequência anterior era de **${Number(st.streak || 0)} dia(s)**. Se você não resgatar hoje, ela poderá ser reiniciada no próximo resgate.`,
-                '',
-                'Resgate hoje para evitar que a sequência seja reiniciada no próximo resgate.',
-                '',
-                '**Como resgatar**',
-                'Entre em um servidor onde o Aeternus esteja presente e use `O.daily` ou `/daily`.'
-            ].join('\n'));
-    }
 
     let title = '✨ Seu daily está disponível';
     let color = 0x8b5cf6;
@@ -163,6 +146,12 @@ async function tick(client) {
                 const st = daily.status(id);
                 // Não avisa quem já resgatou o daily neste dia.
                 if (st.claimed) {
+                    data[id] = day;
+                    continue;
+                }
+
+                // Usuários com mais de 4 dias de inatividade recebem o aviso específico ao meio-dia.
+                if (st.last && daily.daysSince(st.last, day) > 4) {
                     data[id] = day;
                     continue;
                 }

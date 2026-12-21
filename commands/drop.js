@@ -14,6 +14,10 @@ const { schedule } = require('../systems/drops');
 
 const LIST_PAGE = 10;
 
+// Evita publicar duas vezes se o evento de mensagem for processado por listeners duplicados.
+const processedPrefixDropMessages = new Map();
+const PREFIX_DROP_DEDUPE_TTL = 2 * 60 * 1000;
+
 /** Participar + Sair na mesma linha; Participantes ao lado */
 function joinRow(dropId, count = 0) {
     const n = Math.max(0, Number(count) || 0);
@@ -126,7 +130,9 @@ function buildEmbed(drop, guild, authorTag) {
         if (names.length) reqLines.push('• Cargo exigido: ' + names.join(', '));
     }
 
-    const panelInfo = drops.formatDropPanelInfo(guild, guild.id, drop.extraEntries);
+    if (drop.centralRequirementsText) reqLines.push('• ' + String(drop.centralRequirementsText).slice(0, 900));
+
+    const panelInfo = drops.formatDropPanelInfo(guild, guild.id, drop.extraEntries, drop.requirements, Boolean(drop.useSorteioModelConfig || drop.sorteioModelId), drop.sorteioModelId, drop.sorteioModelConfig);
     const vipBlock = panelInfo.vipLines.length ? '\n**Entradas extras**\n' + panelInfo.vipLines.join('\n') : '';
     const blockedBlock = panelInfo.blocked.length ? '\n**Não pode participar**\n' + panelInfo.blocked.map((b) => '• ' + b).join('\n') : '';
     const bypassBlock = (panelInfo.bypass || []).length ? '\n**Ignora requisitos**\n' + panelInfo.bypass.map((b) => '• ' + b).join('\n') : '';
@@ -262,6 +268,12 @@ module.exports = {
         .addRoleOption((o) =>
             o.setName('cargo_extra').setDescription('Cargo que receberá entradas extras').setRequired(false)
         )
+        .addRoleOption((o) =>
+            o.setName('cargo_ignora_requisitos').setDescription('Cargo que poderá ignorar os requisitos').setRequired(false)
+        )
+        .addRoleOption((o) =>
+            o.setName('cargo_bloqueado').setDescription('Cargo impedido de participar deste drop').setRequired(false)
+        )
         .addIntegerOption((o) =>
             o.setName('entradas_extra').setDescription('Entradas extras para o cargo (padrão: 1)').setRequired(false).setMinValue(1).setMaxValue(100)
         )
@@ -297,6 +309,21 @@ module.exports = {
     },
 
     async execute(message, args) {
+        // A mesma mensagem do Discord só pode gerar um drop, mesmo que
+        // messageCreate seja disparado mais de uma vez por listeners duplicados.
+        const messageId = String(message?.id || '');
+        if (messageId) {
+            const now = Date.now();
+            for (const [id, at] of processedPrefixDropMessages) {
+                if (now - at > PREFIX_DROP_DEDUPE_TTL) processedPrefixDropMessages.delete(id);
+            }
+            if (processedPrefixDropMessages.has(messageId)) return null;
+            processedPrefixDropMessages.set(messageId, now);
+            while (processedPrefixDropMessages.size > 5000) {
+                processedPrefixDropMessages.delete(processedPrefixDropMessages.keys().next().value);
+            }
+        }
+
         if (!message.member || !message.member.permissions.has(PermissionFlagsBits.ManageGuild)) {
             return message.reply('❌ Precisa de **Gerenciar Servidor**.');
         }
@@ -355,6 +382,8 @@ module.exports = {
             modelId: i.options.getString('modelo') || null,
             extraRoleId: i.options.getRole('cargo_extra')?.id || null,
             extraRoleEntries: i.options.getInteger('entradas_extra') || 1,
+            bypassRoleId: i.options.getRole('cargo_ignora_requisitos')?.id || null,
+            blockedRoleId: i.options.getRole('cargo_bloqueado')?.id || null,
             minLevel: i.options.getInteger('req_level') || 0,
             minMessagesDay: i.options.getInteger('req_mensagens') || 0,
             minInvites: i.options.getInteger('req_convites') || 0,
@@ -390,6 +419,10 @@ module.exports = {
                         : '✅ Drop publicado.'
             })
             .catch(() => {});
+    },
+
+    async createFromCentral(ctx, opts) {
+        return createDropMsg(ctx, { ...opts, isSlash: false, silent: true });
     },
 
     async handleComponent(interaction) {
@@ -522,16 +555,26 @@ async function createDropMsg(ctx, opts) {
             else if (ctx.reply) await ctx.reply(msg).catch(() => {});
             return null;
         }
-        const modelEntries = Array.isArray(selectedSorteioModel?.extraEntries) ? selectedSorteioModel.extraEntries : (conf.extraEntries || []);
+        const modelEntries = selectedSorteioModel
+            ? (Array.isArray(selectedSorteioModel.extraEntries) ? selectedSorteioModel.extraEntries : [])
+            : (Array.isArray(conf.extraEntries) ? conf.extraEntries : []);
         const manualEntries = opts.extraRoleId ? [{ roleId: opts.extraRoleId, entries: Math.max(1, Math.min(100, Number(opts.extraRoleEntries) || 1)), label: 'Cargo extra' }] : [];
         const effectiveExtraEntries = [...modelEntries, ...manualEntries];
+        const baseBypassRoles = selectedSorteioModel
+            ? (Array.isArray(selectedSorteioModel.bypassRoleIds) ? selectedSorteioModel.bypassRoleIds : [])
+            : (Array.isArray(conf.requirements?.bypassRoleIds) ? conf.requirements.bypassRoleIds : []);
+        const baseBlockedRoles = selectedSorteioModel
+            ? (Array.isArray(selectedSorteioModel.blockedRoleIds) ? selectedSorteioModel.blockedRoleIds : [])
+            : (Array.isArray(conf.requirements?.blockedRoleIds) ? conf.requirements.blockedRoleIds : []);
         const requirements = {
             ...(conf.requirements || {}),
-            ...(selectedSorteioModel?.bypassRoleIds?.length ? { bypassRoleIds: selectedSorteioModel.bypassRoleIds } : {}),
-            ...(selectedSorteioModel?.blockedRoleIds?.length ? { blockedRoleIds: selectedSorteioModel.blockedRoleIds } : {}),
+            bypassRoleIds: [...new Set([...baseBypassRoles, ...(opts.bypassRoleId ? [opts.bypassRoleId] : [])].map(String))],
+            blockedRoleIds: [...new Set([...baseBlockedRoles, ...(opts.blockedRoleId ? [opts.blockedRoleId] : [])].map(String))],
             ...(opts.minLevel ? { minLevel: opts.minLevel } : {}),
             ...(opts.minMessagesDay ? { minMessagesDay: opts.minMessagesDay } : {}),
-            ...(opts.minInvites ? { minInvites: opts.minInvites } : {})
+            ...(opts.minInvites ? { minInvites: opts.minInvites } : {}),
+            ...(opts.accountAgeDays ? { accountAgeDays: opts.accountAgeDays } : {}),
+            ...(Array.isArray(opts.requiredRoleIds) && opts.requiredRoleIds.length ? { requiredRoleIds: opts.requiredRoleIds.map(String) } : {})
         };
         if (conf.enabled === false) {
             const msg = '❌ Drops desativados no painel.';
@@ -564,9 +607,13 @@ async function createDropMsg(ctx, opts) {
             }
         }
 
-        // Candidatos: canal do painel → canal da interação
+        // Candidatos: canal definido pela Central → canal configurado no painel → canal da interação
         const candidates = [];
-        if (conf.channelId) {
+        if (opts.channelId) {
+            const selected = guild.channels.cache.get(String(opts.channelId)) || (await guild.channels.fetch(String(opts.channelId)).catch(() => null));
+            if (selected) candidates.push(selected);
+        }
+        if (conf.channelId && String(conf.channelId) !== String(opts.channelId || '')) {
             const ch =
                 guild.channels.cache.get(conf.channelId) ||
                 (await guild.channels.fetch(conf.channelId).catch(() => null));
@@ -598,10 +645,21 @@ async function createDropMsg(ctx, opts) {
                 participants: {},
                 requirements,
                 requireDaily: opts.requireDaily === true,
+                // O embed inicial precisa receber o mesmo retrato do modelo
+                // que será salvo no drop; sem isso ele caía nas entradas globais antigas.
+                extraEntries: effectiveExtraEntries,
+                useSorteioModelConfig: Boolean(selectedSorteioModel),
+                sorteioModelId: selectedSorteioModel?.id || null,
                 sorteioModelName: selectedSorteioModel?.name || null,
                 sorteioModelDescription: selectedSorteioModel?.description || null,
+                sorteioModelConfig: selectedSorteioModel ? {
+                    extraEntries: modelEntries,
+                    bypassRoleIds: selectedSorteioModel.bypassRoleIds || [],
+                    blockedRoleIds: selectedSorteioModel.blockedRoleIds || []
+                } : null,
                 guildId: guild.id,
-                templateId: conf.templateId || 'default'
+                templateId: conf.templateId || 'default',
+                centralRequirementsText: opts.centralRequirementsText || ''
             },
             guild,
             author.tag
@@ -610,6 +668,8 @@ async function createDropMsg(ctx, opts) {
         let msg;
         try {
             msg = await channel.send({
+                content: opts.announceContent || undefined,
+                allowedMentions: opts.allowedMentions || { parse: [] },
                 embeds: [embed],
                 components: [joinRow('pending', 0)]
             });
@@ -637,8 +697,11 @@ async function createDropMsg(ctx, opts) {
             createdBy: author.id,
             createdByTag: author.tag,
             requirements,
+            centralRequirementsText: opts.centralRequirementsText || '',
             requireDaily: opts.requireDaily === true,
             extraEntries: effectiveExtraEntries,
+            // Impede que regras antigas do painel/loja sejam reaplicadas neste drop.
+            useSorteioModelConfig: Boolean(selectedSorteioModel),
             sorteioModelId: selectedSorteioModel?.id || null,
             sorteioModelName: selectedSorteioModel?.name || null,
             sorteioModelDescription: selectedSorteioModel?.description || null,
@@ -683,7 +746,7 @@ async function createDropMsg(ctx, opts) {
         }
         return drop;
     } catch (e) {
-        console.error('[createDropMsg]', e?.message || e);
+        console.error('[createDropMsg] Falha ao criar drop:', e?.stack || e);
         try {
             if (opts.isSlash) {
                 await ctx.editReply({

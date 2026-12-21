@@ -135,113 +135,77 @@ async function handleRemove(reaction, user) {
     store.save(STATE_KEY, state);
 }
 
-async function rebuildRolesOnStartup(client) {
+async function rebuildRolesOnStartup(_client) {
+    // Desativado por tempo indeterminado: não recria, edita ou remove cargos existentes.
+    return;
+}
+
+async function deleteCreatedColorRoles(client) {
     const state = getState();
-    let rebuiltGuilds = 0;
+    let deleted = 0;
+    let skipped = 0;
 
     for (const [guildId, guildState] of Object.entries(state)) {
-        const panels = Array.isArray(guildState?.panels) ? guildState.panels : [];
-        if (!panels.length) continue;
+        const roleIds = new Set();
+        for (const panel of (Array.isArray(guildState?.panels) ? guildState.panels : [])) {
+            for (const color of (Array.isArray(panel?.colors) ? panel.colors : [])) {
+                if (color?.roleId) roleIds.add(String(color.roleId));
+            }
+        }
+        for (const selection of Object.values(guildState?.selections || {})) {
+            if (selection?.roleId) roleIds.add(String(selection.roleId));
+        }
+        if (!roleIds.size) continue;
 
         const guild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
-        if (!guild) continue;
+        if (!guild) {
+            console.warn('[colorirNick] Servidor ' + guildId + ' indisponível; cargos registrados não foram removidos.');
+            skipped += roleIds.size;
+            continue;
+        }
 
         const me = guild.members.me || await guild.members.fetchMe().catch(() => null);
         if (!me?.permissions?.has(PermissionFlagsBits.ManageRoles)) {
-            console.warn(`[colorirNick] Sem Gerenciar cargos no servidor ${guildId}; mantendo cargos existentes.`);
+            console.warn('[colorirNick] Sem Gerenciar cargos no servidor ' + guildId + '; cargos registrados preservados.');
+            skipped += roleIds.size;
             continue;
         }
 
-        // Reúne apenas cargos cujos IDs estão registrados nos painéis deste sistema.
-        const oldRoleIds = new Set();
-        const colorsByOldId = new Map();
-        for (const panel of panels) {
-            for (const color of panel.colors || []) {
-                if (!color?.roleId || !Number.isInteger(Number(color.value))) continue;
-                oldRoleIds.add(color.roleId);
-                colorsByOldId.set(color.roleId, color);
+        const removedIds = new Set();
+        for (const roleId of roleIds) {
+            const role = guild.roles.cache.get(roleId) || await guild.roles.fetch(roleId).catch(() => null);
+            if (!role) {
+                removedIds.add(roleId);
+                continue;
             }
-        }
-        if (!oldRoleIds.size) continue;
-
-        const replacements = new Map();
-        let failed = false;
-        for (const [oldId, color] of colorsByOldId) {
+            if (role.managed || role.position >= me.roles.highest.position) {
+                console.warn('[colorirNick] Cargo ' + roleId + ' não removido: gerenciado ou acima da hierarquia do bot.');
+                skipped++;
+                continue;
+            }
             try {
-                const role = await guild.roles.create({
-                    name: 'Nick • ' + String(color.name || 'Cor').slice(0, 85),
-                    colors: { primaryColor: Number(color.value) },
-                    hoist: false,
-                    mentionable: false,
-                    reason: 'Aeternus • recriação automática dos cargos Colorir Nick ao iniciar'
-                });
-                const position = Math.max(1, me.roles.highest.position - 1);
-                await role.setPosition(position);
-                replacements.set(oldId, role);
+                await role.delete('Aeternus • remoção dos cargos do sistema Colorir Nick desativado');
+                removedIds.add(roleId);
+                deleted++;
             } catch (error) {
-                failed = true;
-                console.error(`[colorirNick] Não foi possível recriar cargo no servidor ${guildId}:`, error.message);
-                break;
+                console.warn('[colorirNick] Falha ao excluir o cargo ' + roleId + ': ' + error.message);
+                skipped++;
             }
         }
 
-        // Se alguma criação falhar, não apaga os cargos antigos; remove apenas os novos
-        // criados nesta tentativa para evitar deixar o painel sem cargos válidos.
-        if (failed) {
-            for (const role of replacements.values()) {
-                await role.delete('Aeternus • cancelando recriação incompleta dos cargos Colorir Nick').catch(() => {});
+        if (removedIds.size) {
+            guildState.selections = Object.fromEntries(
+                Object.entries(guildState.selections || {}).filter(([, selection]) => !removedIds.has(String(selection?.roleId)))
+            );
+            for (const panel of (Array.isArray(guildState.panels) ? guildState.panels : [])) {
+                panel.colors = (panel.colors || []).filter(color => !removedIds.has(String(color?.roleId)));
             }
-            continue;
+            state[guildId] = guildState;
+            store.save(STATE_KEY, state);
         }
-
-        for (const panel of panels) {
-            panel.colors = (panel.colors || []).map((color) => {
-                const replacement = replacements.get(color.roleId);
-                return replacement ? { ...color, roleId: replacement.id } : color;
-            });
-
-            const channel = await guild.channels.fetch(panel.channelId).catch(() => null);
-            const message = channel?.isTextBased()
-                ? await channel.messages.fetch(panel.messageId).catch(() => null)
-                : null;
-            if (!message) continue;
-
-            const embed = new EmbedBuilder()
-                .setColor(0xA78BFA)
-                .setAuthor({ name: 'AETERNUS • CENTRAL DE CORES' })
-                .setTitle('🎨 COLORIR NICK')
-                .setDescription('Reaja com o símbolo correspondente para escolher a cor do seu nick.\\n\\n**Você pode ter apenas uma cor por vez.** Se escolher outra, a cor anterior será removida.')
-                .addFields((panel.colors || []).map((color) => ({
-                    name: (LEGACY_COLOR_EMOJI[color.name] || color.emoji || '🎨') + '  ' + (color.name || 'Cor'),
-                    value: '**' + (color.hex || '#A78BFA') + '** · <@&' + color.roleId + '>',
-                    inline: true
-                })))
-                .setFooter({ text: 'Aeternus • Reaja para aplicar · uma cor por membro' })
-                .setTimestamp();
-            await message.edit({ embeds: [embed] }).catch((error) => {
-                console.warn('[colorirNick] Não foi possível atualizar o painel:', error.message);
-            });
-        }
-
-        // As seleções antigas apontam para cargos que serão excluídos.
-        guildState.selections = {};
-        state[guildId] = guildState;
-        store.save(STATE_KEY, state);
-
-        for (const oldId of oldRoleIds) {
-            const oldRole = guild.roles.cache.get(oldId) || await guild.roles.fetch(oldId).catch(() => null);
-            if (oldRole && oldRole.id !== replacements.get(oldId)?.id) {
-                await oldRole.delete('Aeternus • substituição dos cargos Colorir Nick ao iniciar').catch((error) => {
-                    console.warn('[colorirNick] Não foi possível excluir cargo antigo:', error.message);
-                });
-            }
-        }
-
-        rebuiltGuilds++;
-        console.log(`[colorirNick] Cargos de cor recriados no servidor ${guildId} (${replacements.size}).`);
     }
 
-    if (rebuiltGuilds) console.log(`[colorirNick] Inicialização concluída em ${rebuiltGuilds} servidor(es).`);
+    console.log('[colorirNick] Limpeza concluída: ' + deleted + ' cargo(s) excluído(s); ' + skipped + ' não removido(s).');
 }
 
 // Sistema Colorir Nick desativado: não registra eventos de reação nem atribui cargos.
@@ -253,4 +217,4 @@ function destroy(_client) {
     return;
 }
 
-module.exports = { setup, destroy, rebuildRolesOnStartup };
+module.exports = { setup, destroy, rebuildRolesOnStartup, deleteCreatedColorRoles };

@@ -1,58 +1,68 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aeternus — Central</title>
-<link rel="stylesheet" href="dashboard.css">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080711">
+  <title>Aeternus</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100svh; margin: 0; overflow: hidden;
+      display: grid; place-items: center;
+      background: radial-gradient(ellipse at center, #211535 0%, #100c1d 42%, #080711 100%);
+      color: #f7f1ff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .insignia {
+      position: fixed; width: min(82vw, 720px); height: min(82vw, 720px);
+      left: 50%; top: 50%; transform: translate(-50%, -50%);
+      opacity: .105; filter: drop-shadow(0 0 28px #a66cff);
+      animation: insignia-entrada 2.2s ease-out both;
+      pointer-events: none;
+    }
+    .welcome {
+      position: relative; z-index: 1; padding: 24px;
+      text-align: center; font-size: clamp(2rem, 7vw, 5rem);
+      line-height: 1.12; letter-spacing: -.055em; font-weight: 750;
+      background: linear-gradient(100deg, #f5edff, #c5a0ff 55%, #8bdce8);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      opacity: 0; transform: translateY(22px);
+      animation: aparecer 1.35s cubic-bezier(.2,.75,.25,1) .35s forwards;
+      text-shadow: 0 12px 50px rgba(163,112,255,.12);
+    }
+    @keyframes aparecer {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes insignia-entrada {
+      from { opacity: 0; transform: translate(-50%, -47%) scale(.88); }
+      to { opacity: .105; transform: translate(-50%, -50%) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; }
+      .welcome { opacity: 1; transform: none; }
+    }
+  </style>
 </head>
-<body class="landing-body">
-<header class="header">
-<nav class="navbar">
-<div class="logo"><a href="/"><span class="logo-accent">AET</span>ERNUS</a></div>
-<div class="reception-menu">
-<button class="reception-menu-btn" id="reception-menu-btn" type="button" aria-expanded="false" aria-controls="reception-menu-list">☰ <span>Menu</span></button>
-<div class="reception-menu-list" id="reception-menu-list">
-<a href="/">⌂ Início</a>
-<a href="/perfil">◉ Perfil</a>
-<a href="/comandos">⌘ Comandos</a>
-<a href="/daily">🎁 Daily</a>
-<a href="/loja">🛒 Loja</a>
-<a href="/tema">◈ Tema</a>
-<a href="/wiki">▣ Wiki</a>
-<a href="/idioma">文 Idioma</a>
-<a href="/suporte">? Suporte</a>
-<div class="reception-menu-divider"></div>
-<a href="/servidores">⚙️ Painel</a>
-<a href="/admin">🎁 Daily</a>
-<a href="/admin">🛒 Loja</a>
-<a href="https://discord.com/oauth2/authorize?client_id=1534937308564946974" target="_blank" rel="noopener noreferrer">➕ Adicionar Aeternus</a>
-<a href="https://discord.gg/2xVhT2RjY" target="_blank" rel="noopener noreferrer">💬 Servidor de suporte</a>
-<a href="/login?returnTo=/servidores">🔐 Entrar com Discord</a>
-</div>
-</div>
-</nav>
-</header>
-<main class="reception">
-<section class="reception-hero">
-<div class="reception-mark">✦</div>
-<span class="admin-badge">AETERNUS • CENTRAL DE ADMINISTRAÇÃO</span>
-<h1>Seu servidor.<br><span class="text-gradient">Seu controle.</span></h1>
-<p>Uma central profissional para configurar e administrar o Aeternus no seu servidor do Discord.</p>
-<div class="reception-actions">
-<a href="https://discord.com/oauth2/authorize?client_id=1534937308564946974" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-large">➕ Adicionar Aeternus</a>
-<a href="https://discord.gg/2xVhT2RjY" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-large">💬 Servidor de suporte</a>
-<a href="/servidores" class="btn btn-secondary btn-large">⚙️ Administrar servidor</a>
-</div>
-</section>
-<section class="reception-features">
-<article><span>🛡️</span><div><strong>Controle seguro</strong><p>Acesso protegido pela sua conta Discord e pelas permissões do servidor.</p></div></article>
-<article><span>⚙️</span><div><strong>Configuração centralizada</strong><p>Organize os recursos do Aeternus em um único painel.</p></div></article>
-<article><span>✦</span><div><strong>Experiência Aeternus</strong><p>Uma interface limpa, rápida e preparada para crescer com o bot.</p></div></article>
-</section>
-</main>
-<footer><p>© 2026 <strong>Aeternus</strong> • Central de Administração</p></footer>
-<script>const b=document.getElementById("reception-menu-btn"),m=document.getElementById("reception-menu-list");b.addEventListener("click",()=>{const o=b.getAttribute("aria-expanded")==="true";b.setAttribute("aria-expanded",String(!o));m.classList.toggle("open",!o)});document.addEventListener("click",e=>{if(!e.target.closest(".reception-menu")){b.setAttribute("aria-expanded","false");m.classList.remove("open")}});</script>    <script src="dashboard-app.js"></script>
+<body>
+  <svg class="insignia" viewBox="0 0 600 600" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#e4caff"/>
+        <stop offset=".52" stop-color="#9c65ef"/>
+        <stop offset="1" stop-color="#64d6e8"/>
+      </linearGradient>
+    </defs>
+    <path d="M300 38 492 112v154c0 132-78 232-192 296C186 498 108 398 108 266V112L300 38Z"
+      fill="none" stroke="url(#metal)" stroke-width="13" stroke-linejoin="round"/>
+    <path d="M300 70 461 132v132c0 111-62 194-161 253-99-59-161-142-161-253V132L300 70Z"
+      fill="none" stroke="url(#metal)" stroke-width="4" opacity=".8"/>
+    <path d="m300 139 35 105 111 1-89 65 34 106-91-65-91 65 34-106-89-65 111-1 35-105Z"
+      fill="none" stroke="url(#metal)" stroke-width="10" stroke-linejoin="round"/>
+    <circle cx="300" cy="300" r="19" fill="url(#metal)"/>
+    <path d="M300 91v34M300 475v34M145 300h34M421 300h34"
+      stroke="url(#metal)" stroke-width="7" stroke-linecap="round"/>
+  </svg>
+  <main class="welcome">Bem-vindo ao nosso site</main>
 </body>
 </html>
