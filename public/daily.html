@@ -14,7 +14,8 @@
     <nav class="navbar">
       <div class="logo"><a href="/"><span class="logo-accent">AET</span>ERNUS</a></div>
       <div class="admin-nav">
-        <a id="back-to-admin" class="btn btn-secondary" href="/servidores">Voltar ao painel</a>
+        <span id="daily-user" class="daily-user">Conectando...</span>
+        <a class="btn btn-secondary" href="/">Início</a>
       </div>
     </nav>
   </header>
@@ -23,43 +24,41 @@
     <section class="daily-hero">
       <div class="daily-symbol">✦</div>
       <p class="daily-eyebrow">AETERNUS ECONOMY</p>
-      <h1>Recompensa diária</h1>
-      <p>Configure os valores que os membros poderão receber ao resgatar o Daily no servidor.</p>
+      <h1>Seu Daily</h1>
+      <p>Resgate sua recompensa diária diretamente pelo site. O saldo e o limite diário são os mesmos do bot no Discord.</p>
     </section>
 
-    <section class="daily-card" aria-labelledby="daily-settings-title">
+    <section class="daily-card" aria-labelledby="daily-title">
       <div class="daily-card-heading">
         <div>
-          <span class="daily-kicker">CONFIGURAÇÃO DO SERVIDOR</span>
-          <h2 id="daily-settings-title">Valores do Daily</h2>
+          <span class="daily-kicker">RECOMPENSA DIÁRIA</span>
+          <h2 id="daily-title">Uma recompensa para você</h2>
         </div>
         <span class="daily-status-pill">✨ Éter</span>
       </div>
 
-      <label class="daily-field-label" for="daily-server">Servidor</label>
-      <select id="daily-server" class="daily-input">
-        <option value="">Carregando servidores...</option>
-      </select>
-
-      <div class="daily-fields">
-        <div>
-          <label class="daily-field-label" for="daily-min">Recompensa mínima</label>
-          <div class="daily-input-wrap"><input id="daily-min" class="daily-input" type="number" min="0" step="1" inputmode="numeric" value="0"><span>✨</span></div>
-        </div>
-        <div>
-          <label class="daily-field-label" for="daily-max">Recompensa máxima</label>
-          <div class="daily-input-wrap"><input id="daily-max" class="daily-input" type="number" min="0" step="1" inputmode="numeric" value="0"><span>✨</span></div>
-        </div>
+      <div class="daily-profile">
+        <img id="daily-avatar" alt="" class="daily-avatar">
+        <div><strong id="daily-name">Sua conta Discord</strong><span id="daily-id"></span></div>
       </div>
 
-      <p class="daily-help">O valor recebido é definido dentro desse intervalo. O mínimo não pode ser maior que o máximo.</p>
+      <div class="daily-stats">
+        <div class="daily-stat"><span>Saldo atual</span><strong id="daily-balance">— ✨</strong></div>
+        <div class="daily-stat"><span>Sequência</span><strong id="daily-streak">— dia(s)</strong></div>
+      </div>
+
+      <div class="daily-reward">
+        <span>RECOMPENSA DISPONÍVEL</span>
+        <strong id="daily-range">5.000 a 50.000 ✨</strong>
+        <small>O valor é sorteado no momento do resgate. Bônus elegíveis do seu perfil também são aplicados.</small>
+      </div>
+
       <div class="daily-actions">
-        <span id="daily-status" class="daily-feedback" role="status" aria-live="polite"></span>
-        <button id="save-daily" class="btn btn-primary" type="button">Salvar alterações</button>
+        <span id="daily-feedback" class="daily-feedback" role="status" aria-live="polite">Verificando sua recompensa...</span>
+        <button id="claim-daily" class="btn btn-primary" type="button" disabled>🎁 Resgatar Daily</button>
       </div>
     </section>
-
-    <p class="daily-footnote">As alterações são salvas nas configurações do servidor selecionado.</p>
+    <p class="daily-footnote">O Daily do site e o comando Daily do Discord compartilham o mesmo resgate. Você só pode receber uma recompensa por dia, no horário de Brasília.</p>
   </main>
 
   <script src="/daily.js"></script>
