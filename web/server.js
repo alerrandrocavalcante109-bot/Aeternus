@@ -108,7 +108,7 @@ function startWeb(client) {
 
     app.get('/api/daily/turnstile-config', requireAuth, async (req, res) => {
         try {
-            const yukinaBase = String(process.env.YUKINA_API_URL || 'https://yukina-jspa.onrender.com').trim().replace(/\\/+$/, '');
+            const yukinaBase = String(process.env.YUKINA_API_URL || 'https://yukina-jspa.onrender.com').trim().replace(/\/+$/, '');
             const response = await fetch(yukinaBase + '/api/config/turnstile', {
                 headers: { Accept: 'application/json' },
                 signal: AbortSignal.timeout(10000)
@@ -146,7 +146,7 @@ function startWeb(client) {
                 return res.status(503).json({ ok: false, error: 'A validação de segurança não está configurada no servidor.' });
             }
 
-            const yukinaBase = String(process.env.YUKINA_API_URL || 'https://yukina-jspa.onrender.com').trim().replace(/\\/+$/, '');
+            const yukinaBase = String(process.env.YUKINA_API_URL || 'https://yukina-jspa.onrender.com').trim().replace(/\/+$/, '');
             const verificationResponse = await fetch(yukinaBase + '/api/turnstile/verify', {
                 method: 'POST',
                 headers: {
