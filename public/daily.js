@@ -150,6 +150,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
 
+      if (data.test === true) {
+        claimButton.textContent = 'Resgatar Éter';
+        showMessage(data.message || 'Botão funcionando. O resgate de Éter ainda não está ativo.', 'success');
+        resetCaptcha();
+        return;
+      }
+
       dailyAvailable = false;
       captchaToken = '';
       claimButton.textContent = 'Resgatado hoje';
