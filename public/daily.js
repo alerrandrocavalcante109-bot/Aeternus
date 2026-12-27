@@ -171,7 +171,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         hideCaptcha();
         claimButton.disabled = true;
         claimButton.textContent = 'Coletado hoje';
-        showMessage('Você já coletou sua recompensa diária. Ela estará disponível novamente amanhã após a meia-noite.', 'success');
+        showMessage('Você já coletou seu daily. Ele estará disponível novamente amanhã, após a meia-noite.', 'success');
         return;
       }
 
