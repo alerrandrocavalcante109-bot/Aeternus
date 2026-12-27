@@ -228,27 +228,13 @@ function startWeb(client) {
 
             const correct = answerIndex === Number(quizSession.question.correctIndex);
             const bonusPercent = correct ? (3 + Math.floor(Math.random() * 3)) : 0;
-            const result = dailyRewards.claim(userId, null, {
-                min: 1000,
-                max: 30000,
-                bonusPercent,
-                ignoreMultipliers: true
-            });
-            if (!result?.ok) {
-                const status = dailyRewards.status(userId, null);
-                return res.status(409).json({
-                    ok: false,
-                    error: result?.error || 'Daily já coletado hoje.',
-                    daily: status
-                });
-            }
-            dailyQuizSessions.delete(userId);
-            const status = dailyRewards.status(userId, null);
+
+            // Modo de teste: valida CAPTCHA e resposta, mas não credita Éter nem grava cooldown.
             return res.json({
                 ok: true,
-                reward: result,
-                quiz: { correct, bonusPercent: result.bonusPercent || 0 },
-                daily: status
+                test: true,
+                quiz: { correct, bonusPercent },
+                message: 'Teste concluído. Nenhum Éter foi creditado.'
             });
         } catch (error) {
             console.error('[daily] claim:', error.message);
