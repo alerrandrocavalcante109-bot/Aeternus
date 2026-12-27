@@ -5,62 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090a12">
   <title>Daily — Aeternus</title>
-  <link rel="stylesheet" href="/dashboard.css">
   <link rel="stylesheet" href="/daily.css">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body class="daily-page">
-  <header class="header">
-    <nav class="navbar">
-      <div class="logo"><a href="/"><span class="logo-accent">AET</span>ERNUS</a></div>
-      <div class="admin-nav">
-        <span id="daily-user" class="daily-user">Conectando...</span>
-        <a class="btn btn-secondary" href="/">Início</a>
-      </div>
-    </nav>
+  <header class="daily-header">
+    <div class="daily-account" id="daily-account" hidden>
+      <img id="daily-avatar" class="daily-avatar" alt="Foto de perfil">
+      <span id="daily-name" class="daily-name"></span>
+    </div>
   </header>
-
-  <main class="daily-container">
-    <section class="daily-hero">
-      <div class="daily-symbol">✦</div>
-      <p class="daily-eyebrow">AETERNUS ECONOMY</p>
-      <h1>Seu Daily</h1>
-      <p>Resgate sua recompensa diária diretamente pelo site. O saldo e o limite diário são os mesmos do bot no Discord.</p>
-    </section>
-
-    <section class="daily-card" aria-labelledby="daily-title">
-      <div class="daily-card-heading">
-        <div>
-          <span class="daily-kicker">RECOMPENSA DIÁRIA</span>
-          <h2 id="daily-title">Uma recompensa para você</h2>
-        </div>
-        <span class="daily-status-pill">✨ Éter</span>
-      </div>
-
-      <div class="daily-profile">
-        <img id="daily-avatar" alt="" class="daily-avatar">
-        <div><strong id="daily-name">Sua conta Discord</strong><span id="daily-id"></span></div>
-      </div>
-
-      <div class="daily-stats">
-        <div class="daily-stat"><span>Saldo atual</span><strong id="daily-balance">— ✨</strong></div>
-        <div class="daily-stat"><span>Sequência</span><strong id="daily-streak">— dia(s)</strong></div>
-      </div>
-
-      <div class="daily-reward">
-        <span>RECOMPENSA DISPONÍVEL</span>
-        <strong id="daily-range">5.000 a 50.000 ✨</strong>
-        <small>O valor é sorteado no momento do resgate. Bônus elegíveis do seu perfil também são aplicados.</small>
-      </div>
-
-      <div class="daily-actions">
-        <span id="daily-feedback" class="daily-feedback" role="status" aria-live="polite">Verificando sua recompensa...</span>
-        <button id="claim-daily" class="btn btn-primary" type="button" disabled>🎁 Resgatar Daily</button>
-      </div>
-    </section>
-    <p class="daily-footnote">O Daily do site e o comando Daily do Discord compartilham o mesmo resgate. Você só pode receber uma recompensa por dia, no horário de Brasília.</p>
-  </main>
-
   <script src="/daily.js"></script>
 </body>
 </html>
