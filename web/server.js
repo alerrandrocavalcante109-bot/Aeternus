@@ -60,7 +60,7 @@ function startWeb(client) {
                 if (!content.includes('dashboard.css')) {
                     content = content.replace('</head>', '    <link rel="stylesheet" href="dashboard.css">\n</head>');
                 }
-                if (!content.includes('dashboard-app.js')) {
+                if (!fileName.endsWith('daily.html') && !content.includes('dashboard-app.js')) {
                     content = content.replace('</body>', '    <script src="dashboard-app.js?v=' + PANEL_BOOT_ID + '"></script>\n</body>');
                 }
                 res.setHeader('Content-Type', 'text/html');
