@@ -42,7 +42,7 @@ function status(userId, guildId) {
   const info = getInfo(userId);
   const today = todayKey();
   const claimed = info.last === today;
-  const eco = guildId ? getSettings(guildId).economy : { dailyMin: 5000, dailyMax: 50000 };
+  const eco = guildId ? getSettings(guildId).economy : { dailyMin: 1000, dailyMax: 30000 };
   const level = xp.get(userId).level || 0;
   const levelMultiplier = xp.dailyMultiplier(level);
   const partner = isPartnerGuild(guildId);
@@ -51,31 +51,34 @@ function status(userId, guildId) {
     nextStreak: claimed
       ? (info.streak || 0)
       : (keepsStreak(info.last, today) ? (info.streak || 0) + 1 : 1),
-    dailyMin: eco.dailyMin ?? 5000, dailyMax: eco.dailyMax ?? 50000,
+    dailyMin: eco.dailyMin ?? 1000, dailyMax: eco.dailyMax ?? 30000,
     multiplier: levelMultiplier * (partner ? 2 : 1), levelMultiplier, partner, level,
     balance: eter.get(userId), timezone: TIME_ZONE,
     leftText: claimed ? DAILY_WAIT_MESSAGE : null
   };
 }
-function claim(userId, guildId) {
+function claim(userId, guildId, options = {}) {
   const all = store.load('daily.json', {});
   const today = todayKey();
   const info = all[userId] || { last: null, streak: 0 };
   if (info.last === today) return { ok: false, error: DAILY_WAIT_MESSAGE };
 
   const streak = keepsStreak(info.last, today) ? (info.streak || 0) + 1 : 1;
-  const eco = guildId ? getSettings(guildId).economy : { dailyMin: 5000, dailyMax: 50000 };
-  const min = eco.dailyMin ?? 5000;
-  const max = Math.max(eco.dailyMax ?? 50000, min);
+  const eco = guildId ? getSettings(guildId).economy : { dailyMin: 1000, dailyMax: 30000 };
+  const min = Math.max(0, Math.floor(Number(options.min ?? eco.dailyMin ?? 1000)));
+  const max = Math.max(min, Math.floor(Number(options.max ?? eco.dailyMax ?? 30000)));
   const base = min + Math.floor(Math.random() * (max - min + 1));
   const levelMultiplier = xp.dailyMultiplier(xp.get(userId).level || 0);
   const partner = isPartnerGuild(guildId);
-  const total = Math.floor(base * levelMultiplier * (partner ? 2 : 1));
+  const dailyAmount = Math.floor(base * levelMultiplier * (partner ? 2 : 1));
+  const bonusPercent = [3, 4, 5].includes(Number(options.bonusPercent)) ? Number(options.bonusPercent) : 0;
+  const bonus = Math.floor(dailyAmount * bonusPercent / 100);
+  const total = dailyAmount + bonus;
   eter.add(userId, total, { reason: 'daily' });
   all[userId] = { last: today, streak };
   store.save('daily.json', all);
   return {
-    ok: true, amount: total, base, multiplier: levelMultiplier * (partner ? 2 : 1),
+    ok: true, amount: total, dailyAmount, bonus, bonusPercent, base, multiplier: levelMultiplier * (partner ? 2 : 1),
     levelMultiplier, partner, streak, balance: eter.get(userId)
   };
 }
