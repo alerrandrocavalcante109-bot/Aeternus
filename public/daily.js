@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const captchaContainer = document.getElementById('daily-turnstile');
   const claimButton = document.getElementById('daily-claim-button');
   const claimMessage = document.getElementById('daily-claim-message');
+  const resultMessage = document.getElementById('daily-result-message');
   const quizQuestion = document.getElementById('daily-quiz-question');
   const quizAnswers = document.getElementById('daily-quiz-answers');
   const quizFeedback = document.getElementById('daily-quiz-feedback');
@@ -53,6 +54,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       quizQuestion.textContent = 'Não foi possível carregar a pergunta.';
       quizFeedback.textContent = error.message;
     }
+  };
+
+  const showAnimatedTestResult = (amount) => {
+    resultMessage.hidden = false;
+    const formatter = new Intl.NumberFormat('pt-BR');
+    const duration = 1400;
+    const startedAt = performance.now();
+    const animate = (now) => {
+      const progress = Math.min((now - startedAt) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = Math.floor(amount * eased);
+      resultMessage.textContent = 'Resgate feito com sucesso, você recebeu ' + formatter.format(current) + ' Éter.';
+      if (progress < 1) requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
   };
 
   const showMessage = (message, type = '') => {
@@ -222,18 +238,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       const balance = Number(reward.balance || 0);
       if (data.test === true) {
         if (data.quiz?.correct) {
-          quizFeedback.textContent = 'Resposta correta! Bônus de teste: ' + Number(data.quiz.bonusPercent || 0) + '%. Nenhum Éter foi creditado.';
+          quizFeedback.textContent = 'Resposta correta. Esta é uma simulação; nenhum Éter foi creditado.';
           quizFeedback.className = 'daily-quiz-feedback is-correct';
         } else {
-          quizFeedback.textContent = 'Resposta incorreta. Nenhum Éter foi creditado.';
+          quizFeedback.textContent = 'Resposta incorreta. Esta é uma simulação; nenhum Éter foi creditado.';
           quizFeedback.className = 'daily-quiz-feedback is-wrong';
         }
-        dailyAvailable = true;
+        dailyAvailable = false;
         selectedAnswerIndex = null;
         claimButton.textContent = 'Resgatar Daily';
-        await loadDailyQuestion(name.textContent);
-        resetCaptcha();
-        showMessage('Teste concluído. Nenhum Éter foi adicionado ao seu saldo. Você pode testar novamente.', 'success');
+        claimButton.disabled = true;
+        showMessage('');
+        const simulatedAmount = 1000 + Math.floor(Math.random() * 29001);
+        showAnimatedTestResult(simulatedAmount);
         return;
       }
 
