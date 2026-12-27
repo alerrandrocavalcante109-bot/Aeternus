@@ -13,31 +13,42 @@ document.addEventListener('DOMContentLoaded', async () => {
   let captchaToken = '';
   let captchaWidgetId = null;
   let dailyAvailable = false;
+  let dailyQuestionId = '';
+  let selectedAnswerIndex = null;
 
   const loadDailyQuestion = async (discordName) => {
     try {
-      const response = await fetch('/daily-questions.json', { cache: 'no-store' });
-      if (!response.ok) throw new Error('Não foi possível carregar as perguntas.');
-      const bank = await response.json();
-      const questions = Object.values(bank.categories || {}).flat();
-      if (!questions.length) throw new Error('Nenhuma pergunta cadastrada.');
-      const question = questions[Math.floor(Math.random() * questions.length)];
-      quizQuestion.textContent = question.question;
+      const response = await fetch('/api/daily/question', {
+        credentials: 'same-origin',
+        cache: 'no-store'
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok || !data.questionId || !Array.isArray(data.answers)) {
+        throw new Error(data.error || 'Não foi possível carregar a pergunta.');
+      }
+      dailyQuestionId = data.questionId;
+      selectedAnswerIndex = null;
+      quizQuestion.textContent = data.question;
       quizAnswers.replaceChildren();
-      question.answers.forEach((answer, index) => {
+      data.answers.forEach((answer, index) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'daily-quiz-answer';
         button.textContent = String(answer).replaceAll('{discordName}', discordName);
         button.addEventListener('click', () => {
-          const correct = index === Number(question.correctIndex);
-          quizFeedback.textContent = correct
-            ? 'Resposta correta!'
-            : 'Resposta incorreta. Tente novamente.';
-          quizFeedback.className = 'daily-quiz-feedback ' + (correct ? 'is-correct' : 'is-wrong');
+          if (selectedAnswerIndex !== null) return;
+          selectedAnswerIndex = index;
+          quizAnswers.querySelectorAll('button').forEach(item => {
+            item.disabled = true;
+          });
+          button.setAttribute('aria-pressed', 'true');
+          quizFeedback.textContent = 'Resposta selecionada. Conclua a verificação para resgatar.';
+          quizFeedback.className = 'daily-quiz-feedback';
+          syncButton();
         });
         quizAnswers.appendChild(button);
       });
+      syncButton();
     } catch (error) {
       quizQuestion.textContent = 'Não foi possível carregar a pergunta.';
       quizFeedback.textContent = error.message;
@@ -50,7 +61,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   const syncButton = () => {
-    claimButton.disabled = !dailyAvailable || !captchaToken;
+    claimButton.disabled = !dailyAvailable || !captchaToken || selectedAnswerIndex === null;
   };
 
   const hideCaptcha = () => {
@@ -155,10 +166,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       ? 'https://cdn.discordapp.com/avatars/' + encodeURIComponent(user.id) + '/' + encodeURIComponent(user.avatar) + '.png?size=128'
       : 'https://cdn.discordapp.com/embed/avatars/0.png';
     account.hidden = false;
-    await loadDailyQuestion(name.textContent);
-
     await updateDailyStatus();
-    if (dailyAvailable) await setupCaptcha();
+    if (dailyAvailable) {
+      await loadDailyQuestion(name.textContent);
+      await setupCaptcha();
+    }
     else hideCaptcha();
   } catch (error) {
     if (error instanceof TypeError) {
@@ -172,7 +184,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   claimButton.addEventListener('click', async () => {
-    if (claimButton.disabled || !captchaToken || !dailyAvailable) return;
+    if (claimButton.disabled || !captchaToken || !dailyAvailable || selectedAnswerIndex === null) return;
     const token = captchaToken;
     claimButton.disabled = true;
     claimButton.textContent = 'Resgatando...';
@@ -183,7 +195,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token })
+        body: JSON.stringify({ token, questionId: dailyQuestionId, answerIndex: selectedAnswerIndex })
       });
       const data = await response.json().catch(() => ({}));
 
@@ -214,7 +226,22 @@ document.addEventListener('DOMContentLoaded', async () => {
       captchaToken = '';
       claimButton.textContent = 'Resgatado hoje';
       syncButton();
-      showMessage('Você recebeu ' + Number(data.reward?.amount || 0).toLocaleString('pt-BR') + ' Éter! Seu saldo agora é ' + Number(data.reward?.balance || 0).toLocaleString('pt-BR') + ' Éter.', 'success');
+      const reward = data.reward || {};
+      const dailyAmount = Number(reward.dailyAmount ?? reward.amount ?? 0);
+      const bonus = Number(reward.bonus || 0);
+      const total = Number(reward.amount || dailyAmount);
+      const balance = Number(reward.balance || 0);
+      if (data.quiz?.correct) {
+        quizFeedback.textContent = 'Resposta correta! Bônus de ' + Number(reward.bonusPercent || 0) + '%: +' + bonus.toLocaleString('pt-BR') + ' Éter.';
+        quizFeedback.className = 'daily-quiz-feedback is-correct';
+      } else {
+        quizFeedback.textContent = 'Resposta incorreta. Você recebeu o Daily normal, sem bônus.';
+        quizFeedback.className = 'daily-quiz-feedback is-wrong';
+      }
+      showMessage('Daily: ' + dailyAmount.toLocaleString('pt-BR') + ' Éter' +
+        (bonus > 0 ? ' + bônus: ' + bonus.toLocaleString('pt-BR') + ' Éter' : '') +
+        '. Total recebido: ' + total.toLocaleString('pt-BR') +
+        ' Éter. Seu saldo agora é ' + balance.toLocaleString('pt-BR') + ' Éter.', 'success');
       if (window.turnstile && captchaWidgetId !== null) {
         try { window.turnstile.reset(captchaWidgetId); } catch (_) {}
       }
