@@ -25,7 +25,7 @@ const DEFAULT = {
         logChannelId: null,
         maxOpen: 3
     },
-    economy: { dailyMin: 5000, dailyMax: 50000, robEnabled: true, workEnabled: true },
+    economy: { dailyMin: 1000, dailyMax: 30000, robEnabled: true, workEnabled: true },
     xp: { enabled: true, min: 30, max: 77, cooldownSec: 45 },
     suggestions: { enabled: false, channelId: null, upvoteEmoji: '👍', downvoteEmoji: '👎' },
     reports: { enabled: false, channelId: null, anon: true },
