@@ -124,31 +124,35 @@
   box-sizing: border-box;
   margin: 8px auto 40px;
   padding: 20px 22px;
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 70, 70, 0.28);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(255, 35, 35, 0.035);
+  text-align: center;
 }
 .daily-notices h2 {
-  margin: 0 0 14px;
-  color: #d9d3f2;
+  margin: 0 0 20px;
+  color: #ff5555;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 17px;
   font-weight: 700;
+  text-align: center;
 }
 .daily-notices ul {
   display: grid;
-  gap: 12px;
+  gap: 26px;
   margin: 0;
-  padding-left: 20px;
-  color: rgba(244, 242, 251, 0.82);
+  padding: 0;
+  list-style: none;
+  color: #ff7777;
   font-size: 14px;
   line-height: 1.65;
+  text-align: center;
 }
 .daily-notices li::marker {
-  color: #9b8bd5;
+  color: #ff5555;
 }
 .daily-notices strong {
-  color: #f4f2fb;
+  color: #ff4545;
 }
 @media (max-width: 480px) {
   .daily-notices {
