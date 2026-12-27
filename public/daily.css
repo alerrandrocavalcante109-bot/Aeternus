@@ -212,3 +212,18 @@
 }
 .daily-claim-message.is-error { color: #ff7777; }
 .daily-claim-message.is-success { color: #9be6b0; }
+
+/* CAPTCHA Turnstile acima do botão de resgate. */
+.daily-turnstile {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 65px;
+  width: 100%;
+}
+.daily-turnstile:empty {
+  display: none;
+}
+.daily-turnstile iframe {
+  max-width: 100%;
+}
