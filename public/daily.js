@@ -16,6 +16,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   let dailyAvailable = false;
   let dailyQuestionId = '';
   let selectedAnswerIndex = null;
+  const quizIntro = document.getElementById('daily-quiz-intro');
+  const quizCard = document.querySelector('.daily-quiz-card');
 
   const loadDailyQuestion = async (discordName) => {
     try {
@@ -43,9 +45,27 @@ document.addEventListener('DOMContentLoaded', async () => {
             item.disabled = true;
           });
           button.setAttribute('aria-pressed', 'true');
-          quizFeedback.textContent = 'Resposta selecionada. Conclua a verificação para resgatar.';
+          quizFeedback.textContent = 'Verificando sua resposta...';
           quizFeedback.className = 'daily-quiz-feedback';
-          syncButton();
+          fetch('/api/daily/quiz/answer', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ questionId: dailyQuestionId, answerIndex: index })
+          }).then(async response => {
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.ok) throw new Error(result.error || 'Não foi possível verificar a resposta.');
+            if (result.quiz.correct) {
+              quizFeedback.textContent = 'Resposta correta! Bônus de ' + result.quiz.bonusPercent + '% disponível. Esta é uma simulação; nenhum Éter foi creditado.';
+              quizFeedback.className = 'daily-quiz-feedback is-correct';
+            } else {
+              quizFeedback.textContent = 'Resposta incorreta. O bônus não foi liberado. Esta é uma simulação; nenhum Éter foi creditado.';
+              quizFeedback.className = 'daily-quiz-feedback is-wrong';
+            }
+          }).catch(error => {
+            quizFeedback.textContent = error.message;
+            quizFeedback.className = 'daily-quiz-feedback is-wrong';
+          });
         });
         quizAnswers.appendChild(button);
       });
@@ -118,7 +138,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   const syncButton = () => {
-    claimButton.disabled = !dailyAvailable || !captchaToken || selectedAnswerIndex === null;
+    claimButton.disabled = !dailyAvailable || !captchaToken;
   };
 
   const hideCaptcha = () => {
@@ -135,7 +155,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!response.ok || !data.ok || !data.daily) {
       throw new Error(data.error || 'Não foi possível consultar seu resgate diário.');
     }
-    // Modo de teste: deixar o botão e o CAPTCHA disponíveis mesmo após coleta anterior.
+    // Modo de teste: liberar o resgate sem exigir resposta do quiz.
     dailyAvailable = true;
     if (data.daily.claimed) {
       claimButton.textContent = 'Resgatar Daily';
@@ -225,8 +245,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       : 'https://cdn.discordapp.com/embed/avatars/0.png';
     account.hidden = false;
     await updateDailyStatus();
-    // Exibe a pergunta mesmo quando o Daily já foi coletado, para permitir testar o quiz.
-    await loadDailyQuestion(name.textContent);
+    // O quiz só fica disponível depois da coleta simulada do Daily.
+    quizIntro.hidden = true;
+    quizCard.hidden = true;
     await setupCaptcha();
   } catch (error) {
     if (error instanceof TypeError) {
@@ -240,7 +261,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   claimButton.addEventListener('click', async () => {
-    if (claimButton.disabled || !captchaToken || selectedAnswerIndex === null) return;
+    if (claimButton.disabled || !captchaToken) return;
     const token = captchaToken;
     playAeternusRewardSound();
     claimButton.disabled = true;
@@ -252,7 +273,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, questionId: dailyQuestionId, answerIndex: selectedAnswerIndex })
+        body: JSON.stringify({ token })
       });
       const data = await response.json().catch(() => ({}));
 
@@ -279,20 +300,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       const total = Number(reward.amount || dailyAmount);
       const balance = Number(reward.balance || 0);
       if (data.test === true) {
-        if (data.quiz?.correct) {
-          quizFeedback.textContent = 'Resposta correta. Esta é uma simulação; nenhum Éter foi creditado.';
-          quizFeedback.className = 'daily-quiz-feedback is-correct';
-        } else {
-          quizFeedback.textContent = 'Resposta incorreta. Esta é uma simulação; nenhum Éter foi creditado.';
-          quizFeedback.className = 'daily-quiz-feedback is-wrong';
-        }
         dailyAvailable = false;
         selectedAnswerIndex = null;
-        claimButton.textContent = 'Resgatar Daily';
+        claimButton.textContent = 'Daily coletado';
         claimButton.disabled = true;
         showMessage('');
         const simulatedAmount = 1000 + Math.floor(Math.random() * 29001);
         showAnimatedTestResult(simulatedAmount);
+        await loadDailyQuestion(name.textContent);
+        quizIntro.hidden = false;
+        quizCard.hidden = false;
+        quizFeedback.textContent = 'Agora responda à pergunta para verificar se você recebe o bônus. Esta é uma simulação.';
+        quizFeedback.className = 'daily-quiz-feedback';
         return;
       }
 
