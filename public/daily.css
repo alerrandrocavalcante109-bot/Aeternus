@@ -53,6 +53,8 @@
 }
 
 .daily-page-title {
+  margin-right: auto;
+  text-align: left;
   color: #f4f2fb;
   font-size: 16px;
   font-weight: 600;
