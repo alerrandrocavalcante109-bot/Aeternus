@@ -74,8 +74,8 @@ function buildEmbed(user, st) {
     const streak = Math.max(0, Number(st.nextStreak || st.streak || 0));
     const level = Math.max(0, Number(st.level || 0));
     const balance = Math.max(0, Number(st.balance || 0));
-    const min = st.dailyMin ?? 5000;
-    const max = st.dailyMax ?? 15000;
+    const min = st.dailyMin ?? 1000;
+    const max = st.dailyMax ?? 30000;
     const multiplier = Number(st.multiplier || 1);
     const embed = new EmbedBuilder()
         .setFooter({ text: 'AETERNUS ECONOMY • Notificação diária' })
