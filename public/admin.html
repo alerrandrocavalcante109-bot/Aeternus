@@ -48,6 +48,10 @@
       <div class="menu-cat-title">⚙️ Geral</div>
       <a href="#" data-panel="geral" data-system="prefixo">⚙️ Prefixo e idioma</a>
     </div>
+    <div class="menu-cat">
+      <div class="menu-cat-title">🎁 Economia</div>
+      <a href="/daily" data-redirect="daily">✨ Daily</a>
+    </div>
 
     <div class="menu-cat">
       <div class="menu-cat-title">✦ Personalização</div>
@@ -356,6 +360,12 @@
 
   document.querySelectorAll('.admin-category-menu a').forEach(function (link) {
     link.addEventListener('click', function (e) {
+      if (link.getAttribute('data-redirect') === 'daily') {
+        e.preventDefault();
+        closeMenu();
+        if (typeof dailyRedirect === 'function') dailyRedirect();
+        return;
+      }
       e.preventDefault();
       var panelId = link.getAttribute('data-panel') || 'visao';
       showPanel(panelId);
@@ -556,6 +566,7 @@
 })();
 </script>
 <script src="/admin-panel.js"></script>
+<script src="/daily-redirect.js"></script>
 <script src="dashboard-app.js"></script>
 </body>
 </html>
