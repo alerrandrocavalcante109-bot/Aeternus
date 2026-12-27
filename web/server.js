@@ -12,6 +12,7 @@ const xp = require('../utils/xp');
 const { registerAvatarRoutes } = require('../utils/avatarApi');
 const { registerEditorRoutes } = require('./editorRoutes');
 const { setupAuth, requireAuth, requireGuildManager, fetchGuildsForSession } = require('./auth');
+const dailyRewards = require('../utils/daily');
 
 function startWeb(client) {
     const app = express();
@@ -60,7 +61,7 @@ function startWeb(client) {
                 if (!content.includes('dashboard.css')) {
                     content = content.replace('</head>', '    <link rel="stylesheet" href="dashboard.css">\n</head>');
                 }
-                if (!content.includes('dashboard-app.js')) {
+                if (!fileName.endsWith('daily.html') && !content.includes('dashboard-app.js')) {
                     content = content.replace('</body>', '    <script src="dashboard-app.js?v=' + PANEL_BOOT_ID + '"></script>\n</body>');
                 }
                 res.setHeader('Content-Type', 'text/html');
@@ -81,6 +82,105 @@ function startWeb(client) {
             : null);
 
     setupAuth(app, client);
+
+    // Daily independente de servidor: usa a mesma carteira e o mesmo cooldown do comando Discord.
+    const dailyClaimBuckets = new Map();
+    function limitDailyClaim(req, res, next) {
+        const key = String(req.auth?.user?.id || req.ip || 'unknown');
+        const now = Date.now();
+        let bucket = dailyClaimBuckets.get(key);
+        if (!bucket || now - bucket.start >= 60_000) {
+            bucket = { start: now, count: 0 };
+            dailyClaimBuckets.set(key, bucket);
+        }
+        bucket.count++;
+        if (dailyClaimBuckets.size > 5000) {
+            for (const [id, item] of dailyClaimBuckets) {
+                if (now - item.start >= 60_000) dailyClaimBuckets.delete(id);
+            }
+        }
+        if (bucket.count > 5) {
+            res.setHeader('Retry-After', '60');
+            return res.status(429).json({ ok: false, error: 'Você fez muitas tentativas. Aguarde um minuto.' });
+        }
+        next();
+    }
+
+    app.get('/api/daily/turnstile-config', requireAuth, async (req, res) => {
+        try {
+            const yukinaBase = String(process.env.YUKINA_API_URL || 'https://yukina-jspa.onrender.com').trim().replace(/\/+$/, '');
+            const response = await fetch(yukinaBase + '/api/config/turnstile', {
+                headers: { Accept: 'application/json' },
+                signal: AbortSignal.timeout(10000)
+            });
+            const config = await response.json().catch(() => ({}));
+            if (!response.ok || !config.ok || !config.siteKey) {
+                return res.status(503).json({ ok: false, error: 'Não foi possível carregar o CAPTCHA. Tente novamente mais tarde.' });
+            }
+            return res.json({ ok: true, siteKey: String(config.siteKey) });
+        } catch (error) {
+            console.error('[daily] Turnstile config:', error.message);
+            return res.status(502).json({ ok: false, error: 'Não foi possível conectar ao serviço de segurança.' });
+        }
+    });
+
+    app.get('/api/daily', requireAuth, (req, res) => {
+        try {
+            const status = dailyRewards.status(String(req.auth.user.id), null);
+            return res.json({ ok: true, daily: status });
+        } catch (error) {
+            console.error('[daily] status:', error.message);
+            return res.status(500).json({ ok: false, error: 'Não foi possível consultar o Daily.' });
+        }
+    });
+
+    app.post('/api/daily/claim', requireAuth, limitDailyClaim, async (req, res) => {
+        try {
+            const captchaToken = String(req.body?.token || '').trim();
+            if (!captchaToken) {
+                return res.status(400).json({ ok: false, error: 'Conclua o CAPTCHA antes de resgatar.' });
+            }
+
+            const serviceToken = String(process.env.TURNSTILE_VERIFY_API_TOKEN || '').trim();
+            if (!serviceToken) {
+                return res.status(503).json({ ok: false, error: 'A validação de segurança não está configurada no servidor.' });
+            }
+
+            const yukinaBase = String(process.env.YUKINA_API_URL || 'https://yukina-jspa.onrender.com').trim().replace(/\/+$/, '');
+            const verificationResponse = await fetch(yukinaBase + '/api/turnstile/verify', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-aeternus-service-token': serviceToken
+                },
+                body: JSON.stringify({ token: captchaToken }),
+                signal: AbortSignal.timeout(12000)
+            });
+            const verification = await verificationResponse.json().catch(() => ({}));
+            if (!verificationResponse.ok || verification.ok !== true || verification.verified !== true) {
+                return res.status(403).json({
+                    ok: false,
+                    error: verification.detail || 'A verificação falhou. Atualize o CAPTCHA e tente novamente.'
+                });
+            }
+
+            const userId = String(req.auth.user.id);
+            const result = dailyRewards.claim(userId, null);
+            if (!result?.ok) {
+                const status = dailyRewards.status(userId, null);
+                return res.status(409).json({
+                    ok: false,
+                    error: result?.error || 'Daily já coletado hoje.',
+                    daily: status
+                });
+            }
+            const status = dailyRewards.status(userId, null);
+            return res.json({ ok: true, reward: result, daily: status });
+        } catch (error) {
+            console.error('[daily] claim:', error.message);
+            return res.status(502).json({ ok: false, error: 'Não foi possível validar a segurança ou concluir o resgate. Tente novamente.' });
+        }
+    });
 
     app.get('/api/dashboard/guilds', requireAuth, async (req, res) => { try { const guilds = req.auth.session.guilds || await fetchGuildsForSession(req.auth.session); const list = guilds.filter(g => { const p = BigInt(String(g.permissions || '0')); const ADMINISTRATOR = 1n << 3n; const MANAGE_GUILD = 1n << 5n; return client.guilds.cache.has(g.id) && (((p & ADMINISTRATOR) !== 0n) || ((p & MANAGE_GUILD) !== 0n)); }).map(g => ({ id: g.id, name: g.name, icon: g.icon || null })); return res.json({ ok: true, guilds: list }); } catch (_) { return res.status(500).json({ ok: false, error: 'guilds_failed' }); } });
 

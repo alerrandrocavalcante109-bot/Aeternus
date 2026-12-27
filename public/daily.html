@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090a12">
+  <title>Daily — Aeternus</title>
+  <link rel="stylesheet" href="/daily.css?v=10">
+</head>
+<body class="daily-page">
+  <header class="daily-header">
+    <div class="daily-brand"><img class="daily-brand-symbol" src="https://cdn.discordapp.com/emojis/1586558203930345493.png" alt="Símbolo do Éter"><span class="daily-page-title">Aeternus daily</span></div>
+    <div class="daily-account" id="daily-account" hidden>
+      <img id="daily-avatar" class="daily-avatar" alt="Foto de perfil">
+      <span id="daily-name" class="daily-name"></span>
+    </div>
+  </header>
+  <main class="daily-welcome-area">
+    <p class="daily-welcome">Bem-vindo à minha página de resgate diário de Éter.</p>
+  </main>
+  <section class="daily-notices" aria-labelledby="daily-notices-title">
+    <h2 id="daily-notices-title">Avisos importantes</h2>
+    <ul>
+      <li><strong>Não utilize VPN ou proxy.</strong> O uso desses serviços pode resultar em banimento permanente do acesso aos comandos de resgate.</li>
+      <li>Utilize os comandos normalmente e respeite os limites e intervalos de resgate.</li>
+      <li>Não utilize automações, scripts ou outros meios para tentar obter recompensas de forma artificial.</li>
+      <li>Não tente explorar falhas ou contornar as regras do sistema. Caso encontre um erro, comunique a administração.</li>
+      <li>Fraudes ou abusos podem levar ao bloqueio do acesso aos recursos de resgate.</li>
+    </ul>
+  </section>
+  <div id="daily-ad-bottom" class="daily-ad-slot" data-ad-placement="daily-bottom" aria-label="Espaço reservado para publicidade"></div>
+  <section class="daily-claim" aria-label="Resgate diário">
+    <div id="daily-turnstile" class="daily-turnstile" aria-label="Verificação de segurança"></div>
+    <button id="daily-claim-button" class="daily-claim-button" type="button" disabled>Carregando...</button>
+    <p id="daily-claim-message" class="daily-claim-message" role="status" aria-live="polite"></p>
+  </section>
+  <script src="/daily.js?v=3"></script>
+</body>
+</html>
