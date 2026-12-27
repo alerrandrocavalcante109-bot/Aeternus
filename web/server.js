@@ -85,6 +85,17 @@ function startWeb(client) {
 
     // Daily independente de servidor: usa a mesma carteira e o mesmo cooldown do comando Discord.
     const dailyClaimBuckets = new Map();
+    const dailyQuizSessions = new Map();
+    function getDailyQuestionBank() {
+        const file = path.join(__dirname, '..', 'utils', 'daily-questions.json');
+        const bank = JSON.parse(fs.readFileSync(file, 'utf8'));
+        return Object.values(bank.categories || {}).flat().filter(item =>
+            item && typeof item.question === 'string' &&
+            Array.isArray(item.answers) && item.answers.length === 2 &&
+            Number.isInteger(item.correctIndex) &&
+            item.correctIndex >= 0 && item.correctIndex < item.answers.length
+        );
+    }
     function limitDailyClaim(req, res, next) {
         const key = String(req.auth?.user?.id || req.ip || 'unknown');
         const now = Date.now();
@@ -134,8 +145,60 @@ function startWeb(client) {
         }
     });
 
+    app.get('/api/daily/question', requireAuth, (req, res) => {
+        try {
+            const userId = String(req.auth.user.id);
+            const status = dailyRewards.status(userId, null);
+            if (status.claimed) return res.status(409).json({ ok: false, error: status.leftText });
+            const existing = dailyQuizSessions.get(userId);
+            if (existing && existing.expiresAt > Date.now()) {
+                return res.json({
+                    ok: true,
+                    questionId: existing.id,
+                    question: existing.question.question,
+                    answers: existing.question.answers
+                });
+            }
+            const questions = getDailyQuestionBank();
+            if (!questions.length) return res.status(503).json({ ok: false, error: 'Não há perguntas disponíveis no momento.' });
+            const question = questions[Math.floor(Math.random() * questions.length)];
+            const session = {
+                id: crypto.randomUUID(),
+                question,
+                expiresAt: Date.now() + 10 * 60 * 1000
+            };
+            dailyQuizSessions.set(userId, session);
+            if (dailyQuizSessions.size > 5000) {
+                for (const [id, item] of dailyQuizSessions) {
+                    if (item.expiresAt <= Date.now()) dailyQuizSessions.delete(id);
+                }
+            }
+            return res.json({
+                ok: true,
+                questionId: session.id,
+                question: question.question,
+                answers: question.answers
+            });
+        } catch (error) {
+            console.error('[daily] question:', error.message);
+            return res.status(500).json({ ok: false, error: 'Não foi possível carregar a pergunta do bônus.' });
+        }
+    });
+
     app.post('/api/daily/claim', requireAuth, limitDailyClaim, async (req, res) => {
         try {
+            const userId = String(req.auth.user.id);
+            const questionId = String(req.body?.questionId || '');
+            const answerIndex = Number(req.body?.answerIndex);
+            const quizSession = dailyQuizSessions.get(userId);
+            if (!quizSession || quizSession.id !== questionId || quizSession.expiresAt <= Date.now()) {
+                dailyQuizSessions.delete(userId);
+                return res.status(409).json({ ok: false, error: 'A pergunta expirou. Atualize a página para receber outra.' });
+            }
+            if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex > 1) {
+                return res.status(400).json({ ok: false, error: 'Selecione uma resposta antes de resgatar.' });
+            }
+
             const captchaToken = String(req.body?.token || '').trim();
             if (!captchaToken) {
                 return res.status(400).json({ ok: false, error: 'Conclua o CAPTCHA antes de resgatar.' });
@@ -164,15 +227,13 @@ function startWeb(client) {
                 });
             }
 
-            // Modo de teste: confirma o clique e o CAPTCHA sem creditar Éter.
-            return res.json({
-                ok: true,
-                test: true,
-                message: 'Botão funcionando. O resgate de Éter ainda não está ativo.'
+            const correct = answerIndex === Number(quizSession.question.correctIndex);
+            const bonusPercent = correct ? (3 + Math.floor(Math.random() * 3)) : 0;
+            const result = dailyRewards.claim(userId, null, {
+                min: 1000,
+                max: 30000,
+                bonusPercent
             });
-
-            const userId = String(req.auth.user.id);
-            const result = dailyRewards.claim(userId, null);
             if (!result?.ok) {
                 const status = dailyRewards.status(userId, null);
                 return res.status(409).json({
@@ -181,8 +242,14 @@ function startWeb(client) {
                     daily: status
                 });
             }
+            dailyQuizSessions.delete(userId);
             const status = dailyRewards.status(userId, null);
-            return res.json({ ok: true, reward: result, daily: status });
+            return res.json({
+                ok: true,
+                reward: result,
+                quiz: { correct, bonusPercent: result.bonusPercent || 0 },
+                daily: status
+            });
         } catch (error) {
             console.error('[daily] claim:', error.message);
             return res.status(502).json({ ok: false, error: 'Não foi possível validar a segurança ou concluir o resgate. Tente novamente.' });
