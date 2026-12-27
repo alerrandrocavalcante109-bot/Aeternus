@@ -19,6 +19,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     claimButton.disabled = !dailyAvailable || !captchaToken;
   };
 
+  const hideCaptcha = () => {
+    captchaContainer.style.display = 'none';
+  };
+
+  const showCaptcha = () => {
+    captchaContainer.style.display = '';
+  };
+
   const updateDailyStatus = async () => {
     const response = await fetch('/api/daily', { credentials: 'same-origin', cache: 'no-store' });
     const data = await response.json().catch(() => ({}));
@@ -69,10 +77,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       callback: (token) => {
         captchaToken = String(token || '');
         syncButton();
-        if (captchaToken && dailyAvailable) showMessage('Verificação concluída. Você já pode resgatar seu Éter.');
+        if (captchaToken && dailyAvailable) {
+          hideCaptcha();
+          showMessage('Verificação concluída. Clique em Resgatar Éter para confirmar.');
+        }
       },
       'expired-callback': () => {
         captchaToken = '';
+        showCaptcha();
         syncButton();
         if (dailyAvailable) showMessage('A verificação expirou. Resolva o CAPTCHA novamente.');
       },
@@ -86,6 +98,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const resetCaptcha = () => {
     captchaToken = '';
+    showCaptcha();
     syncButton();
     if (window.turnstile && captchaWidgetId !== null) {
       try { window.turnstile.reset(captchaWidgetId); } catch (_) {}
@@ -151,9 +164,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       if (data.test === true) {
-        claimButton.textContent = 'Resgatar Éter';
-        showMessage(data.message || 'Botão funcionando. O resgate de Éter ainda não está ativo.', 'success');
-        resetCaptcha();
+        dailyAvailable = false;
+        captchaToken = '';
+        hideCaptcha();
+        claimButton.disabled = true;
+        claimButton.textContent = 'Coletado hoje';
+        showMessage('Você já coletou sua recompensa diária. Ela estará disponível novamente amanhã após a meia-noite.', 'success');
         return;
       }
 
