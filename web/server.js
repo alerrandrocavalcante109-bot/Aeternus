@@ -186,18 +186,6 @@ function startWeb(client) {
 
     app.post('/api/daily/claim', requireAuth, limitDailyClaim, async (req, res) => {
         try {
-            const userId = String(req.auth.user.id);
-            const questionId = String(req.body?.questionId || '');
-            const answerIndex = req.body?.answerIndex;
-            const quizSession = dailyQuizSessions.get(userId);
-            if (!quizSession || quizSession.id !== questionId || quizSession.expiresAt <= Date.now()) {
-                dailyQuizSessions.delete(userId);
-                return res.status(409).json({ ok: false, error: 'A pergunta expirou. Atualize a página para receber outra.' });
-            }
-            if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex > 1) {
-                return res.status(400).json({ ok: false, error: 'Selecione uma resposta antes de resgatar.' });
-            }
-
             const captchaToken = String(req.body?.token || '').trim();
             if (!captchaToken) {
                 return res.status(400).json({ ok: false, error: 'Conclua o CAPTCHA antes de resgatar.' });
@@ -226,19 +214,44 @@ function startWeb(client) {
                 });
             }
 
-            const correct = answerIndex === Number(quizSession.question.correctIndex);
-            const bonusPercent = correct ? (3 + Math.floor(Math.random() * 3)) : 0;
-
-            // Modo de teste: valida CAPTCHA e resposta, mas não credita Éter nem grava cooldown.
+            // Modo de teste: valida apenas o CAPTCHA; não credita Éter nem grava cooldown.
             return res.json({
                 ok: true,
                 test: true,
-                quiz: { correct, bonusPercent },
-                message: 'Teste concluído. Nenhum Éter foi creditado.'
+                message: 'Daily de teste concluído. Nenhum Éter foi creditado.'
             });
         } catch (error) {
             console.error('[daily] claim:', error.message);
             return res.status(502).json({ ok: false, error: 'Não foi possível validar a segurança ou concluir o resgate. Tente novamente.' });
+        }
+    });
+
+
+    app.post('/api/daily/quiz/answer', requireAuth, limitDailyClaim, (req, res) => {
+        try {
+            const userId = String(req.auth.user.id);
+            const questionId = String(req.body?.questionId || '');
+            const answerIndex = req.body?.answerIndex;
+            const quizSession = dailyQuizSessions.get(userId);
+            if (!quizSession || quizSession.id !== questionId || quizSession.expiresAt <= Date.now()) {
+                dailyQuizSessions.delete(userId);
+                return res.status(409).json({ ok: false, error: 'A pergunta expirou. Atualize a página para receber outra.' });
+            }
+            if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex > 1) {
+                return res.status(400).json({ ok: false, error: 'Selecione uma resposta válida.' });
+            }
+            const correct = answerIndex === Number(quizSession.question.correctIndex);
+            const bonusPercent = correct ? (3 + Math.floor(Math.random() * 3)) : 0;
+            dailyQuizSessions.delete(userId);
+            return res.json({
+                ok: true,
+                test: true,
+                quiz: { correct, bonusPercent },
+                message: 'Verificação do bônus concluída. Nenhum Éter foi creditado.'
+            });
+        } catch (error) {
+            console.error('[daily] quiz answer:', error.message);
+            return res.status(500).json({ ok: false, error: 'Não foi possível verificar a resposta.' });
         }
     });
 
