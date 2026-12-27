@@ -81,11 +81,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Modo de teste: deixar o botão e o CAPTCHA disponíveis mesmo após coleta anterior.
     dailyAvailable = true;
     if (data.daily.claimed) {
-      claimButton.textContent = 'Testar resgate';
-      showMessage(data.daily.leftText || DAILY_WAIT_MESSAGE);
+      claimButton.textContent = 'Resgatar Daily';
+      showMessage('');
     } else {
-      claimButton.textContent = 'Resgatar Éter';
-      showMessage('Conclua a verificação para liberar seu resgate diário.');
+      claimButton.textContent = 'Resgatar Daily';
+      showMessage('');
     }
     syncButton();
     return data.daily;
@@ -125,7 +125,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         syncButton();
         if (captchaToken && dailyAvailable) {
           hideCaptcha();
-          showMessage('Verificação concluída. Clique em Resgatar Éter para confirmar.');
+
         }
       },
       'expired-callback': () => {
@@ -177,7 +177,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     claimButton.disabled = true;
-    claimButton.textContent = 'Resgatar Éter';
+    claimButton.textContent = 'Resgatar Daily';
     showMessage(error.message || 'Não foi possível carregar o Daily.', 'error');
     return;
   }
@@ -230,7 +230,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         dailyAvailable = true;
         selectedAnswerIndex = null;
-        claimButton.textContent = 'Testar novamente';
+        claimButton.textContent = 'Resgatar Daily';
         await loadDailyQuestion(name.textContent);
         resetCaptcha();
         showMessage('Teste concluído. Nenhum Éter foi adicionado ao seu saldo. Você pode testar novamente.', 'success');
