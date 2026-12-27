@@ -78,9 +78,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!response.ok || !data.ok || !data.daily) {
       throw new Error(data.error || 'Não foi possível consultar seu resgate diário.');
     }
-    dailyAvailable = !data.daily.claimed;
+    // Modo de teste: deixar o botão e o CAPTCHA disponíveis mesmo após coleta anterior.
+    dailyAvailable = true;
     if (data.daily.claimed) {
-      claimButton.textContent = 'Resgatado hoje';
+      claimButton.textContent = 'Testar resgate';
       showMessage(data.daily.leftText || DAILY_WAIT_MESSAGE);
     } else {
       claimButton.textContent = 'Resgatar Éter';
@@ -169,8 +170,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await updateDailyStatus();
     // Exibe a pergunta mesmo quando o Daily já foi coletado, para permitir testar o quiz.
     await loadDailyQuestion(name.textContent);
-    if (dailyAvailable) await setupCaptcha();
-    else hideCaptcha();
+    await setupCaptcha();
   } catch (error) {
     if (error instanceof TypeError) {
       window.location.href = '/login?returnTo=' + encodeURIComponent('/daily');
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   claimButton.addEventListener('click', async () => {
-    if (claimButton.disabled || !captchaToken || !dailyAvailable || selectedAnswerIndex === null) return;
+    if (claimButton.disabled || !captchaToken || selectedAnswerIndex === null) return;
     const token = captchaToken;
     claimButton.disabled = true;
     claimButton.textContent = 'Resgatando...';
@@ -220,6 +220,23 @@ document.addEventListener('DOMContentLoaded', async () => {
       const bonus = Number(reward.bonus || 0);
       const total = Number(reward.amount || dailyAmount);
       const balance = Number(reward.balance || 0);
+      if (data.test === true) {
+        if (data.quiz?.correct) {
+          quizFeedback.textContent = 'Resposta correta! Bônus de teste: ' + Number(data.quiz.bonusPercent || 0) + '%. Nenhum Éter foi creditado.';
+          quizFeedback.className = 'daily-quiz-feedback is-correct';
+        } else {
+          quizFeedback.textContent = 'Resposta incorreta. Nenhum Éter foi creditado.';
+          quizFeedback.className = 'daily-quiz-feedback is-wrong';
+        }
+        dailyAvailable = true;
+        selectedAnswerIndex = null;
+        claimButton.textContent = 'Testar novamente';
+        await loadDailyQuestion(name.textContent);
+        resetCaptcha();
+        showMessage('Teste concluído. Nenhum Éter foi adicionado ao seu saldo. Você pode testar novamente.', 'success');
+        return;
+      }
+
       if (data.quiz?.correct) {
         quizFeedback.textContent = 'Resposta correta! Bônus de ' + Number(reward.bonusPercent || 0) + '%: +' + bonus.toLocaleString('pt-BR') + ' Éter.';
         quizFeedback.className = 'daily-quiz-feedback is-correct';
