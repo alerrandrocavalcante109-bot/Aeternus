@@ -5,11 +5,44 @@ document.addEventListener('DOMContentLoaded', async () => {
   const captchaContainer = document.getElementById('daily-turnstile');
   const claimButton = document.getElementById('daily-claim-button');
   const claimMessage = document.getElementById('daily-claim-message');
+  const quizQuestion = document.getElementById('daily-quiz-question');
+  const quizAnswers = document.getElementById('daily-quiz-answers');
+  const quizFeedback = document.getElementById('daily-quiz-feedback');
 
   const DAILY_WAIT_MESSAGE = 'Você já coletou seu daily. Ele estará disponível novamente amanhã, após a meia-noite.';
   let captchaToken = '';
   let captchaWidgetId = null;
   let dailyAvailable = false;
+
+  const loadDailyQuestion = async (discordName) => {
+    try {
+      const response = await fetch('/daily-questions.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Não foi possível carregar as perguntas.');
+      const bank = await response.json();
+      const questions = Object.values(bank.categories || {}).flat();
+      if (!questions.length) throw new Error('Nenhuma pergunta cadastrada.');
+      const question = questions[Math.floor(Math.random() * questions.length)];
+      quizQuestion.textContent = question.question;
+      quizAnswers.replaceChildren();
+      question.answers.forEach((answer, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'daily-quiz-answer';
+        button.textContent = String(answer).replaceAll('{discordName}', discordName);
+        button.addEventListener('click', () => {
+          const correct = index === Number(question.correctIndex);
+          quizFeedback.textContent = correct
+            ? 'Resposta correta!'
+            : 'Resposta incorreta. Tente novamente.';
+          quizFeedback.className = 'daily-quiz-feedback ' + (correct ? 'is-correct' : 'is-wrong');
+        });
+        quizAnswers.appendChild(button);
+      });
+    } catch (error) {
+      quizQuestion.textContent = 'Não foi possível carregar a pergunta.';
+      quizFeedback.textContent = error.message;
+    }
+  };
 
   const showMessage = (message, type = '') => {
     claimMessage.textContent = message || '';
@@ -122,6 +155,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       ? 'https://cdn.discordapp.com/avatars/' + encodeURIComponent(user.id) + '/' + encodeURIComponent(user.avatar) + '.png?size=128'
       : 'https://cdn.discordapp.com/embed/avatars/0.png';
     account.hidden = false;
+    await loadDailyQuestion(name.textContent);
 
     await updateDailyStatus();
     if (dailyAvailable) await setupCaptcha();
