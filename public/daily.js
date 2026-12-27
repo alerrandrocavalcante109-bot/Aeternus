@@ -167,10 +167,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       : 'https://cdn.discordapp.com/embed/avatars/0.png';
     account.hidden = false;
     await updateDailyStatus();
-    if (dailyAvailable) {
-      await loadDailyQuestion(name.textContent);
-      await setupCaptcha();
-    }
+    // Exibe a pergunta mesmo quando o Daily já foi coletado, para permitir testar o quiz.
+    await loadDailyQuestion(name.textContent);
+    if (dailyAvailable) await setupCaptcha();
     else hideCaptcha();
   } catch (error) {
     if (error instanceof TypeError) {
