@@ -148,8 +148,7 @@ function startWeb(client) {
     app.get('/api/daily/question', requireAuth, (req, res) => {
         try {
             const userId = String(req.auth.user.id);
-            const status = dailyRewards.status(userId, null);
-            if (status.claimed) return res.status(409).json({ ok: false, error: status.leftText });
+            // O quiz pode ser carregado mesmo após a coleta, para permitir testar a interface.
             const existing = dailyQuizSessions.get(userId);
             if (existing && existing.expiresAt > Date.now()) {
                 return res.json({
