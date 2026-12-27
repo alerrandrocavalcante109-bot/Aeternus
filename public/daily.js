@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const claimButton = document.getElementById('daily-claim-button');
   const claimMessage = document.getElementById('daily-claim-message');
 
+  const DAILY_WAIT_MESSAGE = 'Você já coletou seu daily. Ele estará disponível novamente amanhã, após a meia-noite.';
   let captchaToken = '';
   let captchaWidgetId = null;
   let dailyAvailable = false;
@@ -36,7 +37,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     dailyAvailable = !data.daily.claimed;
     if (data.daily.claimed) {
       claimButton.textContent = 'Resgatado hoje';
-      showMessage(data.daily.leftText || 'Volte após meia-noite de Brasília.');
+      showMessage(data.daily.leftText || DAILY_WAIT_MESSAGE);
     } else {
       claimButton.textContent = 'Resgatar Éter';
       showMessage('Conclua a verificação para liberar seu resgate diário.');
@@ -156,7 +157,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (data.daily?.claimed) {
           dailyAvailable = false;
           claimButton.textContent = 'Resgatado hoje';
-          showMessage(data.error || 'Você já resgatou hoje.');
+          showMessage(data.error || DAILY_WAIT_MESSAGE);
         } else {
           claimButton.textContent = 'Resgatar Éter';
           showMessage(data.error || 'Não foi possível concluir o resgate. Resolva o CAPTCHA novamente.', 'error');
@@ -171,7 +172,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         hideCaptcha();
         claimButton.disabled = true;
         claimButton.textContent = 'Coletado hoje';
-        showMessage('Você já coletou seu daily. Ele estará disponível novamente amanhã, após a meia-noite.', 'success');
+        showMessage(DAILY_WAIT_MESSAGE, 'success');
         return;
       }
 
