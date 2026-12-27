@@ -12,6 +12,7 @@ const xp = require('../utils/xp');
 const { registerAvatarRoutes } = require('../utils/avatarApi');
 const { registerEditorRoutes } = require('./editorRoutes');
 const { setupAuth, requireAuth, requireGuildManager, fetchGuildsForSession } = require('./auth');
+const dailyRewards = require('../utils/daily');
 
 function startWeb(client) {
     const app = express();
@@ -81,6 +82,59 @@ function startWeb(client) {
             : null);
 
     setupAuth(app, client);
+
+    // Daily independente de servidor: usa a mesma carteira e o mesmo cooldown do comando Discord.
+    const dailyClaimBuckets = new Map();
+    function limitDailyClaim(req, res, next) {
+        const key = String(req.auth?.user?.id || req.ip || 'unknown');
+        const now = Date.now();
+        let bucket = dailyClaimBuckets.get(key);
+        if (!bucket || now - bucket.start >= 60_000) {
+            bucket = { start: now, count: 0 };
+            dailyClaimBuckets.set(key, bucket);
+        }
+        bucket.count++;
+        if (dailyClaimBuckets.size > 5000) {
+            for (const [id, item] of dailyClaimBuckets) {
+                if (now - item.start >= 60_000) dailyClaimBuckets.delete(id);
+            }
+        }
+        if (bucket.count > 5) {
+            res.setHeader('Retry-After', '60');
+            return res.status(429).json({ ok: false, error: 'Você fez muitas tentativas. Aguarde um minuto.' });
+        }
+        next();
+    }
+
+    app.get('/api/daily', requireAuth, (req, res) => {
+        try {
+            const status = dailyRewards.status(String(req.auth.user.id), null);
+            return res.json({ ok: true, daily: status });
+        } catch (error) {
+            console.error('[daily] status:', error.message);
+            return res.status(500).json({ ok: false, error: 'Não foi possível consultar o Daily.' });
+        }
+    });
+
+    app.post('/api/daily/claim', requireAuth, limitDailyClaim, (req, res) => {
+        try {
+            const userId = String(req.auth.user.id);
+            const result = dailyRewards.claim(userId, null);
+            if (!result?.ok) {
+                const status = dailyRewards.status(userId, null);
+                return res.status(409).json({
+                    ok: false,
+                    error: result?.error || 'Daily já coletado hoje.',
+                    daily: status
+                });
+            }
+            const status = dailyRewards.status(userId, null);
+            return res.json({ ok: true, reward: result, daily: status });
+        } catch (error) {
+            console.error('[daily] claim:', error.message);
+            return res.status(500).json({ ok: false, error: 'Não foi possível resgatar o Daily. Tente novamente.' });
+        }
+    });
 
     app.get('/api/dashboard/guilds', requireAuth, async (req, res) => { try { const guilds = req.auth.session.guilds || await fetchGuildsForSession(req.auth.session); const list = guilds.filter(g => { const p = BigInt(String(g.permissions || '0')); const ADMINISTRATOR = 1n << 3n; const MANAGE_GUILD = 1n << 5n; return client.guilds.cache.has(g.id) && (((p & ADMINISTRATOR) !== 0n) || ((p & MANAGE_GUILD) !== 0n)); }).map(g => ({ id: g.id, name: g.name, icon: g.icon || null })); return res.json({ ok: true, guilds: list }); } catch (_) { return res.status(500).json({ ok: false, error: 'guilds_failed' }); } });
 
