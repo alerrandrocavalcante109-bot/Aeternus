@@ -314,3 +314,16 @@
   .daily-quiz-answers { grid-template-columns: 1fr; }
   .daily-quiz-answer { width: 100%; }
 }
+
+
+.daily-result-message {
+  margin: 0;
+  color: #9be6b0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.6;
+  text-align: center;
+}
+.daily-result-message[hidden] {
+  display: none;
+}
