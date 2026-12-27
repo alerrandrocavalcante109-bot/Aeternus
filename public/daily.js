@@ -40,16 +40,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   const loadTurnstileScript = () => new Promise((resolve, reject) => {
     if (window.turnstile) return resolve();
     let script = document.querySelector('script[data-aeternus-turnstile]');
+    const shouldAppend = !script;
     if (!script) {
       script = document.createElement('script');
       script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
       script.async = true;
       script.defer = true;
       script.dataset.aeternusTurnstile = 'true';
-      document.head.appendChild(script);
     }
     script.addEventListener('load', () => window.turnstile ? resolve() : reject(new Error('Não foi possível iniciar o CAPTCHA.')), { once: true });
     script.addEventListener('error', () => reject(new Error('Falha ao carregar o CAPTCHA.')), { once: true });
+    if (shouldAppend) document.head.appendChild(script);
   });
 
   const setupCaptcha = async () => {
