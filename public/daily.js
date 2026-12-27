@@ -90,6 +90,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       },
       'error-callback': () => {
         captchaToken = '';
+        showCaptcha();
         syncButton();
         showMessage('Não foi possível validar o CAPTCHA. Atualize a página e tente novamente.', 'error');
       }
@@ -122,7 +123,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     account.hidden = false;
 
     await updateDailyStatus();
-    await setupCaptcha();
+    if (dailyAvailable) await setupCaptcha();
+    else hideCaptcha();
   } catch (error) {
     if (error instanceof TypeError) {
       window.location.href = '/login?returnTo=' + encodeURIComponent('/daily');
