@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090a12">
+  <title>Daily — Aeternus</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <link rel="stylesheet" href="/daily.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="daily-page">
+  <header class="header">
+    <nav class="navbar">
+      <div class="logo"><a href="/"><span class="logo-accent">AET</span>ERNUS</a></div>
+      <div class="admin-nav">
+        <a id="back-to-admin" class="btn btn-secondary" href="/servidores">Voltar ao painel</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="daily-container">
+    <section class="daily-hero">
+      <div class="daily-symbol">✦</div>
+      <p class="daily-eyebrow">AETERNUS ECONOMY</p>
+      <h1>Recompensa diária</h1>
+      <p>Configure os valores que os membros poderão receber ao resgatar o Daily no servidor.</p>
+    </section>
+
+    <section class="daily-card" aria-labelledby="daily-settings-title">
+      <div class="daily-card-heading">
+        <div>
+          <span class="daily-kicker">CONFIGURAÇÃO DO SERVIDOR</span>
+          <h2 id="daily-settings-title">Valores do Daily</h2>
+        </div>
+        <span class="daily-status-pill">✨ Éter</span>
+      </div>
+
+      <label class="daily-field-label" for="daily-server">Servidor</label>
+      <select id="daily-server" class="daily-input">
+        <option value="">Carregando servidores...</option>
+      </select>
+
+      <div class="daily-fields">
+        <div>
+          <label class="daily-field-label" for="daily-min">Recompensa mínima</label>
+          <div class="daily-input-wrap"><input id="daily-min" class="daily-input" type="number" min="0" step="1" inputmode="numeric" value="0"><span>✨</span></div>
+        </div>
+        <div>
+          <label class="daily-field-label" for="daily-max">Recompensa máxima</label>
+          <div class="daily-input-wrap"><input id="daily-max" class="daily-input" type="number" min="0" step="1" inputmode="numeric" value="0"><span>✨</span></div>
+        </div>
+      </div>
+
+      <p class="daily-help">O valor recebido é definido dentro desse intervalo. O mínimo não pode ser maior que o máximo.</p>
+      <div class="daily-actions">
+        <span id="daily-status" class="daily-feedback" role="status" aria-live="polite"></span>
+        <button id="save-daily" class="btn btn-primary" type="button">Salvar alterações</button>
+      </div>
+    </section>
+
+    <p class="daily-footnote">As alterações são salvas nas configurações do servidor selecionado.</p>
+  </main>
+
+  <script src="/daily.js"></script>
+</body>
+</html>
