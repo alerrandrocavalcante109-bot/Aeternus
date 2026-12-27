@@ -170,3 +170,45 @@
 .daily-ad-slot:empty {
   display: none;
 }
+
+/* Botão de resgate diário conectado à API oficial do Daily. */
+.daily-claim {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(100% - 32px, 420px);
+  margin: 24px auto 56px;
+  text-align: center;
+}
+.daily-claim-button {
+  width: min(100%, 280px);
+  min-height: 50px;
+  padding: 13px 24px;
+  border: 1px solid rgba(159, 126, 255, 0.65);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #7650d8, #4931a5);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition: filter 160ms ease, transform 160ms ease, opacity 160ms ease;
+}
+.daily-claim-button:not(:disabled):hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+.daily-claim-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+.daily-claim-message {
+  min-height: 22px;
+  margin: 0;
+  color: #d8d1ef;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.daily-claim-message.is-error { color: #ff7777; }
+.daily-claim-message.is-success { color: #9be6b0; }
