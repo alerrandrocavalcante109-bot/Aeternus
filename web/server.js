@@ -189,7 +189,7 @@ function startWeb(client) {
         try {
             const userId = String(req.auth.user.id);
             const questionId = String(req.body?.questionId || '');
-            const answerIndex = Number(req.body?.answerIndex);
+            const answerIndex = req.body?.answerIndex;
             const quizSession = dailyQuizSessions.get(userId);
             if (!quizSession || quizSession.id !== questionId || quizSession.expiresAt <= Date.now()) {
                 dailyQuizSessions.delete(userId);
@@ -232,7 +232,8 @@ function startWeb(client) {
             const result = dailyRewards.claim(userId, null, {
                 min: 1000,
                 max: 30000,
-                bonusPercent
+                bonusPercent,
+                ignoreMultipliers: true
             });
             if (!result?.ok) {
                 const status = dailyRewards.status(userId, null);
