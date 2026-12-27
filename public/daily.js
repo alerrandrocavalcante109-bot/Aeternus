@@ -1,96 +1,84 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const $ = (id) => document.getElementById(id);
-  const serverSelect = $('daily-server');
-  const minInput = $('daily-min');
-  const maxInput = $('daily-max');
-  const saveButton = $('save-daily');
-  const status = $('daily-status');
-  const backLink = $('back-to-admin');
-  let selectedGuildId = new URLSearchParams(location.search).get('guild') || '';
+  const claimButton = $('claim-daily');
+  const feedback = $('daily-feedback');
 
-  async function api(url, options) {
-    const response = await fetch(url, options);
+  function showFeedback(message, isError = false) {
+    feedback.textContent = message || '';
+    feedback.classList.toggle('error', isError);
+  }
+
+  function format(value) {
+    return Number(value || 0).toLocaleString('pt-BR');
+  }
+
+  async function api(url, options = {}) {
+    const response = await fetch(url, {
+      credentials: 'same-origin',
+      ...options,
+      headers: { ...(options.headers || {}), ...(options.body ? { 'Content-Type': 'application/json' } : {}) }
+    });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.error || 'Não foi possível concluir a solicitação.');
+    if (!response.ok) {
+      const error = new Error(body.error || 'Não foi possível concluir a solicitação.');
+      error.data = body;
+      throw error;
+    }
     return body;
   }
 
-  function feedback(message, isError = false) {
-    status.textContent = message;
-    status.classList.toggle('error', isError);
-  }
-
-  async function loadDaily(guildId) {
-    if (!guildId) return;
-    selectedGuildId = guildId;
-    feedback('Carregando configurações...');
-    const data = await api('/api/dashboard/guild/' + encodeURIComponent(guildId) + '/daily');
-    minInput.value = data.dailyMin;
-    maxInput.value = data.dailyMax;
-    backLink.href = '/admin/' + encodeURIComponent(guildId);
-    feedback('');
-    history.replaceState({}, '', '/daily?guild=' + encodeURIComponent(guildId));
+  function renderDaily(status, reward = null) {
+    $('daily-balance').textContent = format(status.balance) + ' ✨';
+    $('daily-streak').textContent = format(status.streak || 0) + ' dia(s)';
+    $('daily-range').textContent = format(status.dailyMin) + ' a ' + format(status.dailyMax) + ' ✨';
+    const claimed = Boolean(status.claimed);
+    claimButton.disabled = claimed;
+    claimButton.textContent = claimed ? '✓ Daily já resgatado' : '🎁 Resgatar Daily';
+    if (reward) {
+      showFeedback('Você recebeu +' + format(reward.amount) + ' ✨! Seu saldo foi atualizado.');
+    } else if (claimed) {
+      showFeedback('Você já resgatou hoje. Volte após meia-noite de Brasília.');
+    } else {
+      showFeedback('Sua recompensa está disponível. Boa sorte!');
+    }
   }
 
   try {
     const me = await api('/api/me');
-    if (!me.authenticated) {
-      location.href = '/login?returnTo=' + encodeURIComponent(location.pathname + location.search);
+    if (!me.authenticated || !me.user) {
+      window.location.href = '/login?returnTo=' + encodeURIComponent('/daily');
       return;
     }
 
-    const data = await api('/api/dashboard/guilds');
-    const guilds = data.guilds || [];
-    serverSelect.innerHTML = '';
-
-    if (!guilds.length) {
-      throw new Error('Nenhum servidor com permissão de administração foi encontrado.');
+    const user = me.user;
+    const displayName = user.global_name || user.username || 'Usuário Discord';
+    $('daily-name').textContent = displayName;
+    $('daily-user').textContent = displayName;
+    $('daily-id').textContent = 'ID: ' + user.id;
+    if (user.avatar) {
+      $('daily-avatar').src = 'https://cdn.discordapp.com/avatars/' + encodeURIComponent(user.id) + '/' + encodeURIComponent(user.avatar) + '.png?size=128';
+    } else {
+      $('daily-avatar').src = 'https://cdn.discordapp.com/embed/avatars/0.png';
     }
 
-    guilds.forEach((guild) => {
-      const option = document.createElement('option');
-      option.value = guild.id;
-      option.textContent = guild.name;
-      serverSelect.appendChild(option);
-    });
+    const data = await api('/api/daily');
+    renderDaily(data.daily);
 
-    if (!guilds.some((guild) => guild.id === selectedGuildId)) {
-      selectedGuildId = guilds[0].id;
-    }
-    serverSelect.value = selectedGuildId;
-    await loadDaily(selectedGuildId);
-
-    serverSelect.addEventListener('change', () => {
-      loadDaily(serverSelect.value).catch((error) => feedback(error.message, true));
-    });
-
-    saveButton.addEventListener('click', async () => {
-      const min = Number(minInput.value);
-      const max = Number(maxInput.value);
-      if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 0 || max < min || max > 100000000) {
-        feedback('Confira os valores: use números inteiros e mínimo menor ou igual ao máximo.', true);
-        return;
-      }
-
-      saveButton.disabled = true;
-      feedback('Salvando...');
+    claimButton.addEventListener('click', async () => {
+      claimButton.disabled = true;
+      showFeedback('Resgatando sua recompensa...');
       try {
-        const result = await api('/api/dashboard/guild/' + encodeURIComponent(selectedGuildId) + '/daily', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ dailyMin: min, dailyMax: max })
-        });
-        minInput.value = result.dailyMin;
-        maxInput.value = result.dailyMax;
-        feedback('✓ Configurações salvas com sucesso.');
+        const result = await api('/api/daily/claim', { method: 'POST', body: '{}' });
+        renderDaily(result.daily, result.reward);
       } catch (error) {
-        feedback(error.message, true);
-      } finally {
-        saveButton.disabled = false;
+        if (error.data?.daily) renderDaily(error.data.daily);
+        showFeedback(error.message, true);
       }
     });
   } catch (error) {
-    feedback(error.message, true);
-    serverSelect.innerHTML = '<option value="">Não foi possível carregar os servidores</option>';
+    showFeedback(error.message || 'Não foi possível carregar o Daily.', true);
+    if (error.message === 'login_required' || error.message === 'session_expired') {
+      window.location.href = '/login?returnTo=' + encodeURIComponent('/daily');
+    }
   }
 });
