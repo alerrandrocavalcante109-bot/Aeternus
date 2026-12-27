@@ -4,6 +4,7 @@ const xp = require('./xp');
 const { getSettings } = require('./settings');
 
 const TIME_ZONE = 'America/Sao_Paulo';
+const DAILY_WAIT_MESSAGE = 'Você já coletou seu daily. Ele estará disponível novamente amanhã, após a meia-noite.';
 function dateKey(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit'
@@ -18,7 +19,7 @@ function yesterdayKey() {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 }
 function daysSince(last, today = todayKey()) {
-  if (!last || !/^\d{4}-\d{2}-\d{2}$/.test(last)) return Infinity;
+  if (!last || !/^\\d{4}-\\d{2}-\\d{2}$/.test(last)) return Infinity;
   const lastDate = Date.parse(last + 'T12:00:00Z');
   const todayDate = Date.parse(today + 'T12:00:00Z');
   return Math.floor((todayDate - lastDate) / 86400000);
@@ -53,14 +54,14 @@ function status(userId, guildId) {
     dailyMin: eco.dailyMin ?? 5000, dailyMax: eco.dailyMax ?? 50000,
     multiplier: levelMultiplier * (partner ? 2 : 1), levelMultiplier, partner, level,
     balance: eter.get(userId), timezone: TIME_ZONE,
-    leftText: claimed ? 'Volte após meia-noite de Brasília.' : null
+    leftText: claimed ? DAILY_WAIT_MESSAGE : null
   };
 }
 function claim(userId, guildId) {
   const all = store.load('daily.json', {});
   const today = todayKey();
   const info = all[userId] || { last: null, streak: 0 };
-  if (info.last === today) return { ok: false, error: 'Daily já coletado hoje. Volte após meia-noite de Brasília.' };
+  if (info.last === today) return { ok: false, error: DAILY_WAIT_MESSAGE };
 
   const streak = keepsStreak(info.last, today) ? (info.streak || 0) + 1 : 1;
   const eco = guildId ? getSettings(guildId).economy : { dailyMin: 5000, dailyMax: 50000 };
