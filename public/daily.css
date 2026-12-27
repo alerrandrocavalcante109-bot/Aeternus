@@ -6,17 +6,33 @@
   font-family: Arial, sans-serif;
 }
 .daily-header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   width: 100%;
+  min-height: 72px;
   box-sizing: border-box;
   padding: 16px 20px;
+}
+.daily-title {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  color: #e8e0ff;
+  font-family: "Great Vibes", "Brush Script MT", cursive;
+  font-size: clamp(25px, 4vw, 34px);
+  font-weight: 400;
+  white-space: nowrap;
 }
 .daily-account {
   display: flex;
   align-items: center;
   gap: 10px;
+  position: relative;
+  z-index: 1;
 }
 .daily-account[hidden] {
   display: none;
@@ -33,4 +49,22 @@
   color: #f4f2fb;
   font-size: 14px;
   font-weight: 600;
+}
+@media (max-width: 480px) {
+  .daily-header {
+    padding: 14px 12px;
+  }
+  .daily-title {
+    font-size: 24px;
+  }
+  .daily-avatar {
+    width: 32px;
+    height: 32px;
+  }
+  .daily-name {
+    max-width: 90px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
