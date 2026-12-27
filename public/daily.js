@@ -56,6 +56,47 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   };
 
+  // Assinatura sonora original do Aeternus: pequena fanfarra cristalina sintetizada.
+  const playAeternusRewardSound = () => {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    try {
+      const audio = new AudioContextClass();
+      const master = audio.createGain();
+      master.gain.setValueAtTime(0.0001, audio.currentTime);
+      master.gain.exponentialRampToValueAtTime(0.16, audio.currentTime + 0.035);
+      master.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 1.65);
+      master.connect(audio.destination);
+
+      const notes = [
+        { frequency: 523.25, start: 0.00, length: 0.34 },
+        { frequency: 659.25, start: 0.16, length: 0.38 },
+        { frequency: 783.99, start: 0.34, length: 0.48 },
+        { frequency: 1046.50, start: 0.62, length: 0.78 },
+        { frequency: 1318.51, start: 0.78, length: 0.62 }
+      ];
+
+      notes.forEach((note, index) => {
+        const oscillator = audio.createOscillator();
+        const envelope = audio.createGain();
+        oscillator.type = index === 3 ? 'sine' : 'triangle';
+        oscillator.frequency.setValueAtTime(note.frequency, audio.currentTime + note.start);
+        envelope.gain.setValueAtTime(0.0001, audio.currentTime + note.start);
+        envelope.gain.exponentialRampToValueAtTime(index === 3 ? 0.55 : 0.34, audio.currentTime + note.start + 0.025);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + note.start + note.length);
+        oscillator.connect(envelope);
+        envelope.connect(master);
+        oscillator.start(audio.currentTime + note.start);
+        oscillator.stop(audio.currentTime + note.start + note.length + 0.03);
+      });
+
+      audio.resume().catch(() => {});
+      window.setTimeout(() => audio.close().catch(() => {}), 2200);
+    } catch (error) {
+      console.warn('[daily] Não foi possível reproduzir o som de recompensa:', error);
+    }
+  };
+
   const showAnimatedTestResult = (amount) => {
     resultMessage.hidden = false;
     const formatter = new Intl.NumberFormat('pt-BR');
@@ -201,6 +242,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   claimButton.addEventListener('click', async () => {
     if (claimButton.disabled || !captchaToken || selectedAnswerIndex === null) return;
     const token = captchaToken;
+    playAeternusRewardSound();
     claimButton.disabled = true;
     claimButton.textContent = 'Resgatando...';
     showMessage('Validando a verificação e confirmando seu resgate...');
