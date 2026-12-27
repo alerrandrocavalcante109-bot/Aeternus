@@ -8,7 +8,7 @@
 .daily-header {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   width: 100%;
   min-height: 72px;
   box-sizing: border-box;
@@ -50,4 +50,11 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+
+.daily-page-title {
+  color: #f4f2fb;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
 }
