@@ -164,6 +164,13 @@ function startWeb(client) {
                 });
             }
 
+            // Modo de teste: confirma o clique e o CAPTCHA sem creditar Éter.
+            return res.json({
+                ok: true,
+                test: true,
+                message: 'Botão funcionando. O resgate de Éter ainda não está ativo.'
+            });
+
             const userId = String(req.auth.user.id);
             const result = dailyRewards.claim(userId, null);
             if (!result?.ok) {
