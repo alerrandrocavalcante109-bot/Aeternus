@@ -106,6 +106,24 @@ function startWeb(client) {
         next();
     }
 
+    app.get('/api/daily/turnstile-config', requireAuth, async (req, res) => {
+        try {
+            const yukinaBase = String(process.env.YUKINA_API_URL || 'https://yukina-jspa.onrender.com').trim().replace(/\\/+$/, '');
+            const response = await fetch(yukinaBase + '/api/config/turnstile', {
+                headers: { Accept: 'application/json' },
+                signal: AbortSignal.timeout(10000)
+            });
+            const config = await response.json().catch(() => ({}));
+            if (!response.ok || !config.ok || !config.siteKey) {
+                return res.status(503).json({ ok: false, error: 'Não foi possível carregar o CAPTCHA. Tente novamente mais tarde.' });
+            }
+            return res.json({ ok: true, siteKey: String(config.siteKey) });
+        } catch (error) {
+            console.error('[daily] Turnstile config:', error.message);
+            return res.status(502).json({ ok: false, error: 'Não foi possível conectar ao serviço de segurança.' });
+        }
+    });
+
     app.get('/api/daily', requireAuth, (req, res) => {
         try {
             const status = dailyRewards.status(String(req.auth.user.id), null);
@@ -116,8 +134,36 @@ function startWeb(client) {
         }
     });
 
-    app.post('/api/daily/claim', requireAuth, limitDailyClaim, (req, res) => {
+    app.post('/api/daily/claim', requireAuth, limitDailyClaim, async (req, res) => {
         try {
+            const captchaToken = String(req.body?.token || '').trim();
+            if (!captchaToken) {
+                return res.status(400).json({ ok: false, error: 'Conclua o CAPTCHA antes de resgatar.' });
+            }
+
+            const serviceToken = String(process.env.TURNSTILE_VERIFY_API_TOKEN || '').trim();
+            if (!serviceToken) {
+                return res.status(503).json({ ok: false, error: 'A validação de segurança não está configurada no servidor.' });
+            }
+
+            const yukinaBase = String(process.env.YUKINA_API_URL || 'https://yukina-jspa.onrender.com').trim().replace(/\\/+$/, '');
+            const verificationResponse = await fetch(yukinaBase + '/api/turnstile/verify', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-aeternus-service-token': serviceToken
+                },
+                body: JSON.stringify({ token: captchaToken }),
+                signal: AbortSignal.timeout(12000)
+            });
+            const verification = await verificationResponse.json().catch(() => ({}));
+            if (!verificationResponse.ok || verification.ok !== true || verification.verified !== true) {
+                return res.status(403).json({
+                    ok: false,
+                    error: verification.detail || 'A verificação falhou. Atualize o CAPTCHA e tente novamente.'
+                });
+            }
+
             const userId = String(req.auth.user.id);
             const result = dailyRewards.claim(userId, null);
             if (!result?.ok) {
@@ -132,7 +178,7 @@ function startWeb(client) {
             return res.json({ ok: true, reward: result, daily: status });
         } catch (error) {
             console.error('[daily] claim:', error.message);
-            return res.status(500).json({ ok: false, error: 'Não foi possível resgatar o Daily. Tente novamente.' });
+            return res.status(502).json({ ok: false, error: 'Não foi possível validar a segurança ou concluir o resgate. Tente novamente.' });
         }
     });
 
