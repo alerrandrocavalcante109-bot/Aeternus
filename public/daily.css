@@ -227,3 +227,13 @@
 .daily-turnstile iframe {
   max-width: 100%;
 }
+
+
+/* Orientação exibida imediatamente acima do CAPTCHA. */
+.daily-captcha-instruction {
+  margin: 0;
+  color: #d8d1ef;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
