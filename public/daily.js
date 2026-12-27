@@ -34,14 +34,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!response.ok || !data.ok || !data.daily) {
       throw new Error(data.error || 'Não foi possível consultar seu resgate diário.');
     }
-    dailyAvailable = !data.daily.claimed;
-    if (data.daily.claimed) {
-      claimButton.textContent = 'Resgatado hoje';
-      showMessage(data.daily.leftText || DAILY_WAIT_MESSAGE);
-    } else {
-      claimButton.textContent = 'Resgatar Éter';
-      showMessage('Conclua a verificação para liberar seu resgate diário.');
-    }
+    // Modo de teste: permite testar o CAPTCHA mesmo se o Daily já estiver coletado.
+    // O backend permanece em modo de teste e não credita Éter.
+    dailyAvailable = true;
+    claimButton.textContent = 'Testar CAPTCHA';
+    showMessage(data.daily.claimed
+      ? DAILY_WAIT_MESSAGE + ' Você pode testar o CAPTCHA abaixo; nenhum Éter será adicionado.'
+      : 'Conclua a verificação para testar o CAPTCHA. Nenhum Éter será adicionado.');
     syncButton();
     return data.daily;
   };
@@ -80,7 +79,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         syncButton();
         if (captchaToken && dailyAvailable) {
           hideCaptcha();
-          showMessage('Verificação concluída. Clique em Resgatar Éter para confirmar.');
+          claimButton.textContent = 'Confirmar teste';
+          showMessage('Verificação concluída. Clique em Confirmar teste.');
         }
       },
       'expired-callback': () => {
@@ -124,8 +124,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     account.hidden = false;
 
     await updateDailyStatus();
-    if (dailyAvailable) await setupCaptcha();
-    else hideCaptcha();
+    await setupCaptcha();
   } catch (error) {
     if (error instanceof TypeError) {
       window.location.href = '/login?returnTo=' + encodeURIComponent('/daily');
@@ -171,7 +170,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         captchaToken = '';
         hideCaptcha();
         claimButton.disabled = true;
-        claimButton.textContent = 'Coletado hoje';
+        claimButton.textContent = 'Teste concluído';
         showMessage(DAILY_WAIT_MESSAGE, 'success');
         return;
       }
