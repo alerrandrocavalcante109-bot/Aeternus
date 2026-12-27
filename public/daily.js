@@ -212,16 +212,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
 
-      if (data.test === true) {
-        dailyAvailable = false;
-        captchaToken = '';
-        hideCaptcha();
-        claimButton.disabled = true;
-        claimButton.textContent = 'Coletado hoje';
-        showMessage(DAILY_WAIT_MESSAGE, 'success');
-        return;
-      }
-
       dailyAvailable = false;
       captchaToken = '';
       claimButton.textContent = 'Resgatado hoje';
