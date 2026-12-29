@@ -85,17 +85,6 @@ function startWeb(client) {
 
     // Daily independente de servidor: usa a mesma carteira e o mesmo cooldown do comando Discord.
     const dailyClaimBuckets = new Map();
-    const dailyQuizSessions = new Map();
-    function getDailyQuestionBank() {
-        const file = path.join(__dirname, '..', 'utils', 'daily-questions.json');
-        const bank = JSON.parse(fs.readFileSync(file, 'utf8'));
-        return Object.values(bank.categories || {}).flat().filter(item =>
-            item && typeof item.question === 'string' &&
-            Array.isArray(item.answers) && item.answers.length === 2 &&
-            Number.isInteger(item.correctIndex) &&
-            item.correctIndex >= 0 && item.correctIndex < item.answers.length
-        );
-    }
     function limitDailyClaim(req, res, next) {
         const key = String(req.auth?.user?.id || req.ip || 'unknown');
         const now = Date.now();
@@ -145,44 +134,6 @@ function startWeb(client) {
         }
     });
 
-    app.get('/api/daily/question', requireAuth, (req, res) => {
-        try {
-            const userId = String(req.auth.user.id);
-            // O quiz pode ser carregado mesmo após a coleta, para permitir testar a interface.
-            const existing = dailyQuizSessions.get(userId);
-            if (existing && existing.expiresAt > Date.now()) {
-                return res.json({
-                    ok: true,
-                    questionId: existing.id,
-                    question: existing.question.question,
-                    answers: existing.question.answers
-                });
-            }
-            const questions = getDailyQuestionBank();
-            if (!questions.length) return res.status(503).json({ ok: false, error: 'Não há perguntas disponíveis no momento.' });
-            const question = questions[Math.floor(Math.random() * questions.length)];
-            const session = {
-                id: crypto.randomUUID(),
-                question,
-                expiresAt: Date.now() + 10 * 60 * 1000
-            };
-            dailyQuizSessions.set(userId, session);
-            if (dailyQuizSessions.size > 5000) {
-                for (const [id, item] of dailyQuizSessions) {
-                    if (item.expiresAt <= Date.now()) dailyQuizSessions.delete(id);
-                }
-            }
-            return res.json({
-                ok: true,
-                questionId: session.id,
-                question: question.question,
-                answers: question.answers
-            });
-        } catch (error) {
-            console.error('[daily] question:', error.message);
-            return res.status(500).json({ ok: false, error: 'Não foi possível carregar a pergunta do bônus.' });
-        }
-    });
 
     app.post('/api/daily/claim', requireAuth, limitDailyClaim, async (req, res) => {
         try {
@@ -227,33 +178,6 @@ function startWeb(client) {
     });
 
 
-    app.post('/api/daily/quiz/answer', requireAuth, limitDailyClaim, (req, res) => {
-        try {
-            const userId = String(req.auth.user.id);
-            const questionId = String(req.body?.questionId || '');
-            const answerIndex = req.body?.answerIndex;
-            const quizSession = dailyQuizSessions.get(userId);
-            if (!quizSession || quizSession.id !== questionId || quizSession.expiresAt <= Date.now()) {
-                dailyQuizSessions.delete(userId);
-                return res.status(409).json({ ok: false, error: 'A pergunta expirou. Atualize a página para receber outra.' });
-            }
-            if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex > 1) {
-                return res.status(400).json({ ok: false, error: 'Selecione uma resposta válida.' });
-            }
-            const correct = answerIndex === Number(quizSession.question.correctIndex);
-            const bonusPercent = correct ? (3 + Math.floor(Math.random() * 3)) : 0;
-            dailyQuizSessions.delete(userId);
-            return res.json({
-                ok: true,
-                test: true,
-                quiz: { correct, bonusPercent },
-                message: 'Verificação do bônus concluída. Nenhum Éter foi creditado.'
-            });
-        } catch (error) {
-            console.error('[daily] quiz answer:', error.message);
-            return res.status(500).json({ ok: false, error: 'Não foi possível verificar a resposta.' });
-        }
-    });
 
     app.get('/api/dashboard/guilds', requireAuth, async (req, res) => { try { const guilds = req.auth.session.guilds || await fetchGuildsForSession(req.auth.session); const list = guilds.filter(g => { const p = BigInt(String(g.permissions || '0')); const ADMINISTRATOR = 1n << 3n; const MANAGE_GUILD = 1n << 5n; return client.guilds.cache.has(g.id) && (((p & ADMINISTRATOR) !== 0n) || ((p & MANAGE_GUILD) !== 0n)); }).map(g => ({ id: g.id, name: g.name, icon: g.icon || null })); return res.json({ ok: true, guilds: list }); } catch (_) { return res.status(500).json({ ok: false, error: 'guilds_failed' }); } });
 
