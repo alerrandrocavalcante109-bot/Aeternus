@@ -172,7 +172,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     const user = data.user;
     const fullName = user.global_name || user.username || 'Usuário Discord';
-    const maxNameCharacters = 24;
+    const maxNameCharacters = 9;
     name.textContent = fullName.length > maxNameCharacters
       ? fullName.slice(0, maxNameCharacters - 1).trimEnd() + '…'
       : fullName;
