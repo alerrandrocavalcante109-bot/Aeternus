@@ -2,8 +2,8 @@ html,
 body.daily-page {
   min-height: 100vh;
   margin: 0;
-  background: #ffffff !important;
-  color: #f4f2fb;
+  background: #e9e8e4 !important;
+  color: #393941;
   font-family: Arial, sans-serif;
 }
 .daily-header {
@@ -14,7 +14,7 @@ body.daily-page {
   min-height: 72px;
   box-sizing: border-box;
   padding: 16px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(45, 45, 55, 0.12);
 }
 .daily-account {
   display: flex;
@@ -33,7 +33,7 @@ body.daily-page {
   background: #20212d;
 }
 .daily-name {
-  color: #f4f2fb;
+  color: #393941;
   font-size: 14px;
   font-weight: 600;
 }
@@ -56,7 +56,7 @@ body.daily-page {
 .daily-page-title {
   margin-right: auto;
   text-align: left;
-  color: #f4f2fb;
+  color: #393941;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 17px;
   font-weight: 700;
@@ -94,7 +94,7 @@ body.daily-page {
 }
 .daily-welcome {
   margin: 0;
-  color: #f4f2fb;
+  color: #393941;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: clamp(17px, 4vw, 21px);
   font-weight: 600;
