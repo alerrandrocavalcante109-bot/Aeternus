@@ -1,7 +1,8 @@
-.daily-page {
+html,
+body.daily-page {
   min-height: 100vh;
   margin: 0;
-  background: #ffffff;
+  background: #ffffff !important;
   color: #f4f2fb;
   font-family: Arial, sans-serif;
 }
