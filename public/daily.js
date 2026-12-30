@@ -8,6 +8,25 @@ document.addEventListener('DOMContentLoaded', async () => {
   const resultMessage = document.getElementById('daily-result-message');
   const menuTrigger = document.getElementById('daily-menu-trigger');
   const menu = document.getElementById('daily-menu');
+  const welcome = document.querySelector('.daily-welcome');
+
+  if (welcome) {
+    welcome.classList.add('reveal-ready');
+    const revealWelcome = () => welcome.classList.add('is-visible');
+    if ('IntersectionObserver' in window) {
+      const welcomeObserver = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          revealWelcome();
+          welcomeObserver.disconnect();
+        }
+      }, { threshold: 0.2 });
+      welcomeObserver.observe(welcome);
+    } else {
+      revealWelcome();
+    }
+    welcome.addEventListener('mouseenter', revealWelcome, { once: true });
+    welcome.addEventListener('focus', revealWelcome, { once: true });
+  }
 
   const closeDailyMenu = () => {
     menu.hidden = true;
