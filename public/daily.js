@@ -172,10 +172,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     const user = data.user;
     const fullName = user.global_name || user.username || 'Usuário Discord';
-    const maxNameCharacters = 9;
-    name.textContent = fullName.length > maxNameCharacters
-      ? fullName.slice(0, maxNameCharacters - 1).trimEnd() + '…'
-      : fullName;
+    const charactersPerLine = 9;
+    name.replaceChildren();
+    for (let index = 0; index < fullName.length; index += charactersPerLine) {
+      if (index > 0) name.appendChild(document.createElement('br'));
+      name.appendChild(document.createTextNode(fullName.slice(index, index + charactersPerLine)));
+    }
     name.title = fullName;
     avatar.src = user.avatar
       ? 'https://cdn.discordapp.com/avatars/' + encodeURIComponent(user.id) + '/' + encodeURIComponent(user.avatar) + '.png?size=128'
