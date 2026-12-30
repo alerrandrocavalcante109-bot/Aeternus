@@ -251,3 +251,18 @@
 .daily-result-message[hidden] {
   display: none;
 }
+
+
+/* Banner do servidor parceiro exibido abaixo dos avisos do Daily. */
+.daily-partner-banner {
+  width: min(100% - 32px, 970px);
+  margin: 0 auto 32px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.daily-partner-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
