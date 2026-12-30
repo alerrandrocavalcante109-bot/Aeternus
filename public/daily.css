@@ -2,7 +2,7 @@
   min-height: 100vh;
   margin: 0;
   background: #ffffff;
-  color: #24212b;
+  color: #f4f2fb;
   font-family: Arial, sans-serif;
 }
 .daily-header {
@@ -13,7 +13,7 @@
   min-height: 72px;
   box-sizing: border-box;
   padding: 16px 20px;
-  border-bottom: 1px solid rgba(20, 20, 30, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 .daily-account {
   display: flex;
@@ -32,7 +32,7 @@
   background: #20212d;
 }
 .daily-name {
-  color: #24212b;
+  color: #f4f2fb;
   font-size: 14px;
   font-weight: 600;
 }
@@ -55,7 +55,7 @@
 .daily-page-title {
   margin-right: auto;
   text-align: left;
-  color: #24212b;
+  color: #f4f2fb;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 17px;
   font-weight: 700;
@@ -93,7 +93,7 @@
 }
 .daily-welcome {
   margin: 0;
-  color: #24212b;
+  color: #f4f2fb;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: clamp(17px, 4vw, 21px);
   font-weight: 600;
@@ -206,12 +206,12 @@
 .daily-claim-message {
   min-height: 22px;
   margin: 0;
-  color: #514b5c;
+  color: #d8d1ef;
   font-size: 14px;
   line-height: 1.5;
 }
 .daily-claim-message.is-error { color: #ff7777; }
-.daily-claim-message.is-success { color: #237a42; }
+.daily-claim-message.is-success { color: #9be6b0; }
 
 /* CAPTCHA Turnstile acima do botão de resgate. */
 .daily-turnstile {
@@ -242,7 +242,7 @@
 
 .daily-result-message {
   margin: 0;
-  color: #237a42;
+  color: #9be6b0;
   font-size: 16px;
   font-weight: 600;
   line-height: 1.6;
