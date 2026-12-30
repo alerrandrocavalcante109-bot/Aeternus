@@ -222,11 +222,12 @@ body.daily-page {
   text-align: center;
 }
 .daily-notices h2 {
-  margin: 0 0 20px;
+  margin: 0 0 12px;
   color: #ff5555;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 1px;
   text-align: center;
 }
 .daily-notices ul {
