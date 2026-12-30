@@ -6,6 +6,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   const claimButton = document.getElementById('daily-claim-button');
   const claimMessage = document.getElementById('daily-claim-message');
   const resultMessage = document.getElementById('daily-result-message');
+  const menuTrigger = document.getElementById('daily-menu-trigger');
+  const menu = document.getElementById('daily-menu');
+
+  const closeDailyMenu = () => {
+    menu.hidden = true;
+    menuTrigger.setAttribute('aria-expanded', 'false');
+  };
+
+  menuTrigger.addEventListener('click', () => {
+    const opening = menu.hidden;
+    menu.hidden = !opening;
+    menuTrigger.setAttribute('aria-expanded', String(opening));
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.daily-menu-wrap')) closeDailyMenu();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeDailyMenu();
+  });
 
   let captchaToken = '';
   let captchaWidgetId = null;
