@@ -172,7 +172,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     const user = data.user;
     const fullName = user.global_name || user.username || 'Usuário Discord';
-    const charactersPerLine = 9;
+    const charactersPerLine = 15;
     name.replaceChildren();
     for (let index = 0; index < fullName.length; index += charactersPerLine) {
       if (index > 0) name.appendChild(document.createElement('br'));
