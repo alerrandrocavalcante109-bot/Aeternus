@@ -11,22 +11,28 @@ document.addEventListener('DOMContentLoaded', async () => {
   const welcome = document.querySelector('.daily-welcome');
   const welcomeSubtitle = document.querySelector('.daily-welcome-subtitle');
 
-  [welcome, welcomeSubtitle].filter(Boolean).forEach((element, index) => {
+  [welcome, welcomeSubtitle].filter(Boolean).forEach((element) => {
     element.classList.add('reveal-ready');
-    const reveal = () => element.classList.add('is-visible');
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver((entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          reveal();
-          observer.disconnect();
-        }
-      }, { threshold: 0.2 });
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            element.classList.remove('is-exiting');
+            element.classList.add('is-visible');
+          } else if (element.classList.contains('is-visible')) {
+            element.classList.remove('is-visible');
+            element.classList.add('is-exiting');
+          }
+        });
+      }, { threshold: 0.15 });
       observer.observe(element);
     } else {
-      reveal();
+      element.classList.add('is-visible');
     }
-    element.addEventListener('mouseenter', reveal, { once: true });
-    element.addEventListener('focus', reveal, { once: true });
+    element.addEventListener('focus', () => {
+      element.classList.remove('is-exiting');
+      element.classList.add('is-visible');
+    });
   });
 
   const closeDailyMenu = () => {
