@@ -171,7 +171,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     const user = data.user;
-    name.textContent = user.global_name || user.username || 'Usuário Discord';
+    const fullName = user.global_name || user.username || 'Usuário Discord';
+    const maxNameCharacters = 24;
+    name.textContent = fullName.length > maxNameCharacters
+      ? fullName.slice(0, maxNameCharacters - 1).trimEnd() + '…'
+      : fullName;
+    name.title = fullName;
     avatar.src = user.avatar
       ? 'https://cdn.discordapp.com/avatars/' + encodeURIComponent(user.id) + '/' + encodeURIComponent(user.avatar) + '.png?size=128'
       : 'https://cdn.discordapp.com/embed/avatars/0.png';
