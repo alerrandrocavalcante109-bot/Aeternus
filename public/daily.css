@@ -186,6 +186,35 @@ body.daily-page {
   box-sizing: border-box;
   padding: 72px 18px 72px;
 }
+.daily-welcome-subtitle {
+  max-width: 760px;
+  margin: 18px auto 0;
+  color: #242424;
+  font-family: Arial, sans-serif;
+  font-size: clamp(15px, 3.5vw, 18px);
+  font-weight: 400;
+  line-height: 1.7;
+  text-align: center;
+  opacity: 1;
+  transform: translateY(0);
+}
+.daily-welcome-subtitle.reveal-ready {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 850ms ease, transform 850ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.daily-welcome-subtitle.reveal-ready.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .daily-welcome-subtitle.reveal-ready {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
 .daily-welcome {
   margin: 0;
   color: #000000;
