@@ -106,16 +106,13 @@ body.daily-page {
   background: #20212d;
 }
 .daily-name {
-  display: -webkit-box;
-  max-width: 112px;
-  overflow: hidden;
+  display: block;
+  max-width: 126px;
   color: #393941;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 @media (max-width: 480px) {
   .daily-header-actions {
@@ -144,7 +141,7 @@ body.daily-page {
     height: 32px;
   }
   .daily-name {
-    max-width: 96px;
+    max-width: 126px;
   }
 }
 
