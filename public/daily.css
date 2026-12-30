@@ -240,6 +240,13 @@ body.daily-page {
   line-height: 1.65;
   text-align: center;
 }
+.daily-notices li {
+  text-align: center;
+  text-wrap: pretty;
+}
+.daily-notices li strong {
+  display: inline;
+}
 .daily-notices li::marker {
   color: #ff5555;
 }
