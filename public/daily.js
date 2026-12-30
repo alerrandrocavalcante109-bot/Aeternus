@@ -9,24 +9,25 @@ document.addEventListener('DOMContentLoaded', async () => {
   const menuTrigger = document.getElementById('daily-menu-trigger');
   const menu = document.getElementById('daily-menu');
   const welcome = document.querySelector('.daily-welcome');
+  const welcomeSubtitle = document.querySelector('.daily-welcome-subtitle');
 
-  if (welcome) {
-    welcome.classList.add('reveal-ready');
-    const revealWelcome = () => welcome.classList.add('is-visible');
+  [welcome, welcomeSubtitle].filter(Boolean).forEach((element, index) => {
+    element.classList.add('reveal-ready');
+    const reveal = () => element.classList.add('is-visible');
     if ('IntersectionObserver' in window) {
-      const welcomeObserver = new IntersectionObserver((entries) => {
+      const observer = new IntersectionObserver((entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          revealWelcome();
-          welcomeObserver.disconnect();
+          reveal();
+          observer.disconnect();
         }
       }, { threshold: 0.2 });
-      welcomeObserver.observe(welcome);
+      observer.observe(element);
     } else {
-      revealWelcome();
+      reveal();
     }
-    welcome.addEventListener('mouseenter', revealWelcome, { once: true });
-    welcome.addEventListener('focus', revealWelcome, { once: true });
-  }
+    element.addEventListener('mouseenter', reveal, { once: true });
+    element.addEventListener('focus', reveal, { once: true });
+  });
 
   const closeDailyMenu = () => {
     menu.hidden = true;
