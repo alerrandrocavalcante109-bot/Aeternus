@@ -10,8 +10,10 @@ const CONFIRM_TIMEOUT = 6 * 60 * 1000;
 
 function row(id, disabled = false) {
     return new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(id).setLabel('Confirmar banimento')
-            .setEmoji('🔨').setStyle(ButtonStyle.Danger).setDisabled(disabled)
+        new ButtonBuilder().setCustomId(id + '_normal').setLabel('Banir usuário')
+            .setEmoji('🔨').setStyle(ButtonStyle.Danger).setDisabled(disabled),
+        new ButtonBuilder().setCustomId(id + '_silent').setLabel('Banimento silencioso')
+            .setStyle(ButtonStyle.Secondary).setDisabled(disabled)
     );
 }
 
@@ -34,12 +36,13 @@ async function handle(context, moderator, target, reason, slash) {
     const payload = { embeds: [embed], components: [row(customId)], allowedMentions: SAFE_MENTIONS };
     const sent = slash ? await context.reply({ ...payload, fetchReply: true }) : await context.reply(payload);
     const collector = sent.createMessageComponentCollector({
-        filter: i => i.customId === customId && i.user.id === moderator.id,
+        filter: i => (i.customId === customId + '_normal' || i.customId === customId + '_silent') && i.user.id === moderator.id,
         time: CONFIRM_TIMEOUT, max: 1
     });
 
     collector.on('collect', async i => {
         await i.deferUpdate().catch(() => null);
+        const silent = i.customId === customId + '_silent';
         await sent.edit({ components: [row(customId, true)] }).catch(() => null);
         try {
             const currentModerator = await context.guild.members.fetch(moderator.id).catch(() => null);
@@ -50,7 +53,7 @@ async function handle(context, moderator, target, reason, slash) {
                 return sent.reply({ content: '❌ Opa, não consegui continuar com o banimento! As permissões ou a hierarquia mudaram, então não executei a ação.', allowedMentions: SAFE_MENTIONS });
             }
             await currentTarget.ban({ reason: (reason + ' · por ' + currentModerator.user.tag).slice(0, 512) });
-            await recordAction(context.guild, 'ban', currentModerator.user, currentTarget, reason);
+            if (!silent) await recordAction(context.guild, 'ban', currentModerator.user, currentTarget, reason);
             const result = new EmbedBuilder().setColor(0x22C55E)
                 .setTitle('🔨 Prontinho! Já cuidei disso. O membro foi banido e está fora do nosso servidor!')
                 .addFields(
