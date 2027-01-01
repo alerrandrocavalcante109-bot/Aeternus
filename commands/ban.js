@@ -10,7 +10,7 @@ const CONFIRM_TIMEOUT = 6 * 60 * 1000;
 
 function row(id, disabled = false) {
     return new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(id).setLabel('Confirmar banimento')
+        new ButtonBuilder().setCustomId(id).setLabel('Aplicar banimento')
             .setEmoji('🔨').setStyle(ButtonStyle.Danger).setDisabled(disabled)
     );
 }
@@ -19,19 +19,19 @@ async function handle(context, moderator, target, reason, slash) {
     const botMember = await context.guild.members.fetchMe().catch(() => null);
     const check = checkAction(context.guild, moderator, target, botMember, PermissionFlagsBits.BanMembers, 'bannable');
     if (!check.ok) {
-        const payload = { content: '❌ ' + check.error, allowedMentions: SAFE_MENTIONS };
+        const payload = { content: '⚠️ **Não foi possível iniciar o banimento.**\n' + check.error, allowedMentions: SAFE_MENTIONS };
         return slash ? context.reply({ ...payload, ephemeral: true }) : context.reply(payload);
     }
 
     const customId = 'ban_confirm_' + moderator.id + '_' + Date.now();
     const embed = new EmbedBuilder().setColor(0x8B5CF6)
-        .setTitle('⚠️ Confirmar banimento')
-        .setDescription('Revise os dados antes de confirmar.')
+        .setTitle('🔨 Ação de moderação')
+        .setDescription('**Banimento solicitado**\nConfira os dados abaixo. O membro será removido deste servidor se você confirmar a ação.')
         .addFields(
-            { name: 'Moderador', value: '<@' + moderator.id + '>', inline: true },
-            { name: 'Membro', value: '<@' + target.id + '>', inline: true },
-            { name: 'Motivo', value: reason.slice(0, 400) }
-        ).setFooter({ text: 'Esta confirmação expira em 6 minutos.' });
+            { name: 'Responsável', value: '<@' + moderator.id + '>', inline: true },
+            { name: 'Membro afetado', value: '<@' + target.id + '>', inline: true },
+            { name: 'Justificativa', value: reason.slice(0, 400) }
+        ).setFooter({ text: 'A confirmação fica disponível por 6 minutos.' });
     const payload = { embeds: [embed], components: [row(customId)], allowedMentions: SAFE_MENTIONS };
     const sent = slash ? await context.reply({ ...payload, fetchReply: true }) : await context.reply(payload);
     const collector = sent.createMessageComponentCollector({
@@ -48,55 +48,62 @@ async function handle(context, moderator, target, reason, slash) {
             const currentBot = await context.guild.members.fetchMe().catch(() => null);
             const currentCheck = checkAction(context.guild, currentModerator, currentTarget, currentBot, PermissionFlagsBits.BanMembers, 'bannable');
             if (!currentCheck.ok) {
-                return sent.reply({ content: '❌ ' + currentCheck.error + ' Nenhum banimento foi executado.', allowedMentions: SAFE_MENTIONS });
+                return sent.reply({
+                    content: '⚠️ **O banimento não foi executado.**\n' + currentCheck.error + '\nAs permissões e a hierarquia foram verificadas novamente antes da ação.',
+                    allowedMentions: SAFE_MENTIONS
+                });
             }
             await currentTarget.ban({ reason: (reason + ' · por ' + currentModerator.user.tag).slice(0, 512) });
             await recordAction(context.guild, 'ban', currentModerator.user, currentTarget, reason);
-            const result = new EmbedBuilder().setColor(0x22C55E).setTitle('✅ Banimento concluído')
-                .setDescription('O banimento foi realizado com sucesso.')
+            const result = new EmbedBuilder().setColor(0x22C55E)
+                .setTitle('✅ Banimento aplicado')
+                .setDescription('A ação foi concluída e o registro de moderação foi atualizado.')
                 .addFields(
-                    { name: 'Moderador', value: '<@' + currentModerator.id + '>', inline: true },
-                    { name: 'Membro', value: '<@' + currentTarget.id + '>', inline: true },
-                    { name: 'Motivo', value: reason }
-                ).setFooter({ text: 'Aeternus • Registro de moderação' }).setTimestamp();
+                    { name: 'Responsável', value: '<@' + currentModerator.id + '>', inline: true },
+                    { name: 'Membro banido', value: '<@' + currentTarget.id + '>', inline: true },
+                    { name: 'Justificativa', value: reason }
+                ).setFooter({ text: 'Aeternus • Moderação' }).setTimestamp();
             await sent.reply({ embeds: [result], allowedMentions: SAFE_MENTIONS });
         } catch (error) {
             console.error('[ban] Falha ao banir:', error?.message || error);
-            await sent.reply({ content: '❌ Não consegui concluir o banimento. Confira as permissões e a hierarquia do Aeternus.', allowedMentions: SAFE_MENTIONS }).catch(() => null);
+            await sent.reply({
+                content: '❌ **Não foi possível concluir o banimento.**\nVerifique se o Aeternus possui a permissão necessária e se a hierarquia do servidor permite essa ação.',
+                allowedMentions: SAFE_MENTIONS
+            }).catch(() => null);
         }
     });
     collector.on('end', async (_collected, reasonEnd) => {
         await sent.edit({ components: [row(customId, true)] }).catch(() => null);
         if (reasonEnd === 'time') await sent.reply({
-            content: '⏳ A confirmação expirou. Nenhuma ação foi executada.',
+            content: '⏳ **Solicitação expirada.**\nO prazo de confirmação terminou e nenhum banimento foi executado.',
             allowedMentions: SAFE_MENTIONS
         }).catch(() => null);
     });
 }
 
 module.exports = {
-    name: 'ban', aliases: ['banir'], description: 'Banir membro', rootSlash: true,
-    data: new SlashCommandBuilder().setName('banir').setDescription('Banir um membro do servidor')
-        .addSubcommand(sc => sc.setName('membro').setDescription('Banir um membro')
+    name: 'ban', aliases: ['banir'], description: 'Banir um membro do servidor', rootSlash: true,
+    data: new SlashCommandBuilder().setName('banir').setDescription('Aplicar uma ação de banimento')
+        .addSubcommand(sc => sc.setName('membro').setDescription('Solicitar o banimento de um membro')
             .addUserOption(o => o.setName('usuario').setDescription('Membro que será banido').setRequired(true))
-            .addStringOption(o => o.setName('motivo').setDescription('Motivo do banimento').setMaxLength(400)))
+            .addStringOption(o => o.setName('motivo').setDescription('Justificativa para o banimento').setMaxLength(400)))
         .setDefaultMemberPermissions(PermissionFlagsBits.BanMembers),
 
     async execute(message, args) {
-        if (!message.guild || !message.member) return message.reply({ content: '❌ Este comando só funciona em servidores.', allowedMentions: SAFE_MENTIONS });
+        if (!message.guild || !message.member) return message.reply({ content: '⚠️ Este comando só pode ser usado dentro de um servidor.', allowedMentions: SAFE_MENTIONS });
         const target = resolveMember(message, args);
-        if (!target) return message.reply({ content: '❌ Mencione o membro ou informe um ID válido.', allowedMentions: SAFE_MENTIONS });
+        if (!target) return message.reply({ content: '⚠️ **Membro não encontrado.**\nMencione o membro ou informe um ID válido.', allowedMentions: SAFE_MENTIONS });
         const reason = sanitizeReason(args.slice(1).join(' '));
         return handle(message, message.member, target, reason, false);
     },
 
     async executeSlash(i) {
-        if (!i.inGuild()) return i.reply({ content: '❌ Este comando só funciona em servidores.', ephemeral: true });
-        if (i.options.getSubcommand(false) !== 'membro') return i.reply({ content: 'Use /banir membro.', ephemeral: true });
+        if (!i.inGuild()) return i.reply({ content: '⚠️ Este comando só pode ser usado dentro de um servidor.', ephemeral: true });
+        if (i.options.getSubcommand(false) !== 'membro') return i.reply({ content: 'Use /banir membro para solicitar a ação.', ephemeral: true });
         const moderator = await i.guild.members.fetch(i.user.id).catch(() => null);
         const user = i.options.getUser('usuario', true);
         const target = await i.guild.members.fetch(user.id).catch(() => null);
-        if (!moderator || !target) return i.reply({ content: '❌ Não consegui localizar o moderador ou o membro no servidor.', ephemeral: true });
+        if (!moderator || !target) return i.reply({ content: '⚠️ **Não foi possível localizar os dados necessários.**\nConfira se o membro ainda está no servidor e tente novamente.', ephemeral: true });
         return handle(i, moderator, target, sanitizeReason(i.options.getString('motivo')), true);
     }
 };
