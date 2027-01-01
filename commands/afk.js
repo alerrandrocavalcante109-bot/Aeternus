@@ -44,7 +44,7 @@ function createAfkMessage(user, reason) {
             { name: '🌙 Status', value: 'Ausente', inline: true },
             { name: '📝 Motivo da ausência', value: sanitizeReason(reason) }
         )
-        .setFooter({ text: '✧ Sistema de presença' })
+        .setFooter({ text: '✧ Ausência registrada • Aeternus' })
         .setTimestamp();
 }
 
@@ -62,7 +62,7 @@ function createWelcomeBackMessage(user, previous) {
             { name: '🟣 Status', value: 'Online', inline: true },
             { name: '⏱️ Tempo de ausência', value: duration, inline: true }
         )
-        .setFooter({ text: '✧ Sistema de presença' })
+        .setFooter({ text: '✧ Presença restabelecida • Aeternus' })
         .setTimestamp();
 }
 
