@@ -5,7 +5,7 @@ const { SlashCommandBuilder } = require('discord.js');
 const SLASH_NAME_MAP = {
     addmoney: 'adicionar-eter',
     removemoney: 'remover-eter',
-    afk: 'ativar-afk',
+    afk: 'afk',
     ban: 'banir',
     kick: 'expulsar-membro',
     mute: 'silenciar',
