@@ -26,14 +26,16 @@ async function handle(context, moderator, target, reason, slash) {
     }
 
     const customId = 'ban_confirm_' + moderator.id + '_' + Date.now();
-    const embed = new EmbedBuilder().setColor(0x8B5CF6)
-        .setTitle('⚠️ Opa, opa! Estou prestes a banir um membro do servidor. Tem certeza de que quer continuar?')
-        .addFields(
-            { name: 'Moderador', value: '<@' + moderator.id + '>', inline: true },
-            { name: 'Membro', value: '<@' + target.id + '>', inline: true },
-            { name: 'Motivo', value: reason.slice(0, 400) }
-        ).setFooter({ text: 'Você tem 6 minutos para confirmar.' });
-    const payload = { embeds: [embed], components: [row(customId)], allowedMentions: SAFE_MENTIONS };
+    const payload = {
+        content:
+            '⚠️ **Opa, opa! Estou prestes a banir um membro do servidor. Tem certeza de que quer continuar?**\n\n' +
+            '👮 **Moderador:** <@' + moderator.id + '>\n' +
+            '👤 **Membro:** <@' + target.id + '>\n' +
+            '📝 **Motivo:** ' + reason.slice(0, 400) + '\n\n' +
+            '⏳ Você tem 6 minutos para escolher uma opção.',
+        components: [row(customId)],
+        allowedMentions: SAFE_MENTIONS
+    };
     const sent = slash ? await context.reply({ ...payload, fetchReply: true }) : await context.reply(payload);
     const collector = sent.createMessageComponentCollector({
         filter: i => (i.customId === customId + '_normal' || i.customId === customId + '_silent') && i.user.id === moderator.id,
@@ -54,14 +56,14 @@ async function handle(context, moderator, target, reason, slash) {
             }
             await currentTarget.ban({ reason: (reason + ' · por ' + currentModerator.user.tag).slice(0, 512) });
             if (!silent) await recordAction(context.guild, 'ban', currentModerator.user, currentTarget, reason);
-            const result = new EmbedBuilder().setColor(0x22C55E)
-                .setTitle('🔨 Prontinho! Já cuidei disso. O membro foi banido e está fora do nosso servidor!')
-                .addFields(
-                    { name: 'Moderador', value: '<@' + currentModerator.id + '>', inline: true },
-                    { name: 'Membro banido', value: '<@' + currentTarget.id + '>', inline: true },
-                    { name: 'Motivo', value: reason }
-                ).setFooter({ text: 'Aeternus • Moderação' }).setTimestamp();
-            await sent.reply({ embeds: [result], allowedMentions: SAFE_MENTIONS });
+            await sent.reply({
+                content:
+                    '🔨 **Prontinho! Já cuidei disso. O membro foi banido e está fora do nosso servidor!**\n\n' +
+                    '👮 **Moderador:** <@' + currentModerator.id + '>\n' +
+                    '👤 **Membro banido:** <@' + currentTarget.id + '>\n' +
+                    '📝 **Motivo:** ' + reason,
+                allowedMentions: SAFE_MENTIONS
+            });
         } catch (error) {
             console.error('[ban] Falha ao banir:', error?.message || error);
             await sent.reply({
