@@ -11,7 +11,7 @@ const CONFIRM_WINDOW_MS = 60_000;
 
 async function getOwnerId(client) {
     const configured = String(process.env.AETERNUS_OWNER_ID || process.env.BOT_OWNER_ID || process.env.OWNER_ID || '').trim();
-    if (/^\\d{17,20}$/.test(configured)) return configured;
+    if (/^\d{17,20}$/.test(configured)) return configured;
     try {
         const app = client.application?.owner ? client.application : await client.application?.fetch();
         const owner = app?.owner;
@@ -65,7 +65,7 @@ async function beginReset(source, client, isSlash) {
             '',
             '**Um backup completo será criado antes da alteração.**',
             'A confirmação expira em 60 segundos.'
-        ].join('\\n'),
+        ].join('\n'),
         components: [confirmationRow(user.id, Date.now())]
     };
 
@@ -160,7 +160,7 @@ async function performReset(interaction) {
             '💾 Backup de segurança: ' + backupResult.mongoId,
             '',
             'Configurações e sistemas não econômicos foram preservados.'
-        ].join('\\n'),
+        ].join('\n'),
         ephemeral: true
     });
 }
