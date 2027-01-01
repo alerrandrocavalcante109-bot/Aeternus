@@ -11,8 +11,7 @@ const CONFIRM_WINDOW_MS = 60_000;
 
 async function getOwnerId(client) {
     const configured = String(process.env.AETERNUS_OWNER_ID || process.env.BOT_OWNER_ID || process.env.OWNER_ID || '').trim();
-    if (/^\d{17,20}$/.test(configured)) return configured;
-
+    if (/^\\d{17,20}$/.test(configured)) return configured;
     try {
         const app = client.application?.owner ? client.application : await client.application?.fetch();
         const owner = app?.owner;
@@ -46,7 +45,11 @@ async function beginReset(source, client, isSlash) {
     const ownerId = await getOwnerId(client);
 
     if (!ownerId || user.id !== ownerId) {
-        const payload = {
+        const payload = { content: '❌ Apenas o proprietário da Aeternus pode executar este comando.' };
+        return isSlash ? source.reply({ ...payload, ephemeral: true }) : source.reply(payload);
+    }
+
+    const payload = {
         content: [
             '⚠️ **RESET COMPLETO DA ECONOMIA — AETERNUS**',
             '',
@@ -74,11 +77,11 @@ async function performReset(interaction) {
         return interaction.followUp({ content: '❌ Reset cancelado: MongoDB offline ou dados ainda não carregados.', ephemeral: true });
     }
 
-    // Sem backup confirmado no MongoDB, nenhum saldo será alterado.
+    // Um backup completo no Mongo é obrigatório antes de qualquer alteração.
     const backupResult = await backup.createBackup('pre-reset-economia');
     if (!backupResult?.ok || !backupResult.mongoId) {
         return interaction.followUp({
-            content: '❌ Reset cancelado. Não foi possível confirmar o backup no MongoDB; nenhum saldo foi alterado.',
+            content: '❌ Reset cancelado. Não foi possível confirmar o backup no MongoDB; nenhum dado foi alterado.',
             ephemeral: true
         });
     }
@@ -94,8 +97,6 @@ async function performReset(interaction) {
 
     const userIds = new Set([...Object.keys(wallet), ...Object.keys(bankBalances)]);
     const cleared = Object.fromEntries([...userIds].map(id => [id, 0]));
-
-    // Reset restrito aos dados da economia; configurações e outros sistemas ficam intactos.
     const resetData = {
         'eter.json': { ...cleared },
         'flocos.json': {},
@@ -120,50 +121,46 @@ async function performReset(interaction) {
         });
     }
 
-    const [walletDoc, bankDoc] = await Promise.all([
-        Kv.findById('eter.json').lean(),
-        Kv.findById('bank.json').lean()
-    ]);
+    const docs = await Promise.all(Object.keys(resetData).map(key => Kv.findById(key).lean()));
+    const verified = Object.fromEntries(Object.keys(resetData).map((key, index) => [key, docs[index]?.data]));
 
-    if (!validMap(walletDoc?.data) || !validMap(bankDoc?.data)) {
+    if (Object.keys(resetData).some(key => !validMap(verified[key]))) {
         return interaction.followUp({
-            content: '⚠️ Não foi possível validar os documentos após a gravação. Backup: ' + backupResult.mongoId,
+            content: '⚠️ Não foi possível validar todos os dados após a gravação. Backup: ' + backupResult.mongoId,
             ephemeral: true
         });
     }
 
-    const invalidBalances = [...new Set([...Object.keys(verified['eter.json']), ...Object.keys(verified['bank.json'])])]
-        .some(id => Number(verified['eter.json'][id] || 0) !== 0 || Number(verified['bank.json'][id] || 0) !== 0);
-    const invalidReset = Object.keys(resetData).some(key => {
+    const invalid = Object.keys(resetData).some(key => {
         const data = verified[key];
-        return key === 'eter.json' || key === 'bank.json'
-            ? Object.values(data).some(value => Number(value || 0) !== 0)
-            : Object.keys(data).length !== 0;
+        if (key === 'eter.json' || key === 'bank.json') {
+            return Object.values(data).some(value => Number(value || 0) !== 0);
+        }
+        return Object.keys(data).length !== 0;
     });
-    const invalid = invalidBalances || invalidReset;
 
     if (invalid) {
         return interaction.followUp({
-            content: '⚠️ A verificação encontrou saldos diferentes de zero. Não execute outro reset ainda. Backup: ' + backupResult.mongoId,
+            content: '⚠️ A verificação encontrou dados que não foram zerados. Não execute outro reset ainda. Backup: ' + backupResult.mongoId,
             ephemeral: true
         });
     }
 
     return interaction.followUp({
         content: [
-            '✅ **Reset da economia concluído e verificado!**',
+            '✅ **Reset completo da economia concluído e verificado!**',
             '',
             '👥 Contas zeradas: **' + userIds.size.toLocaleString('pt-BR') + '**',
             '👛 Carteiras e bancos: **0 Éter**',
-            '💼 Trabalho: progresso e cooldowns zerados',
-            '🎒 Inventários e itens: apagados',
+            '💼 Trabalho: progresso, ganhos e cooldowns reiniciados',
+            '🎒 Inventários, itens e equipamentos: apagados',
             '🧾 Histórico de transações: apagado',
             '📅 Daily e sequência: reiniciados',
             '💠 CP e dados legados: zerados',
             '💾 Backup de segurança: ' + backupResult.mongoId,
             '',
             'Configurações e sistemas não econômicos foram preservados.'
-        ].join('\n'),
+        ].join('\\n'),
         ephemeral: true
     });
 }
@@ -208,7 +205,7 @@ module.exports = {
         }
 
         if (action === 'cancel') {
-            return interaction.update({ content: '✧ Reset cancelado. Nenhum saldo foi alterado.', components: [] });
+            return interaction.update({ content: '✧ Reset cancelado. Nenhum dado foi alterado.', components: [] });
         }
 
         await interaction.deferUpdate();
