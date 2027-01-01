@@ -75,7 +75,7 @@ module.exports = {
     aliases: ['ausente'],
     description: 'Ativa ou desativa seu status de ausência.',
     data: new SlashCommandBuilder()
-        .setName('ausente')
+        .setName('ativar-afk')
         .setDescription('Ativa ou desativa seu status de ausência.')
         .addStringOption((option) =>
             option
@@ -94,9 +94,10 @@ module.exports = {
                     allowedMentions: SAFE_MENTIONS
                 });
             }
-            return message.reply({
+            return message.channel.send({
                 embeds: [createWelcomeBackMessage(message.author, previous)],
-                allowedMentions: SAFE_MENTIONS
+                allowedMentions: SAFE_MENTIONS,
+                reply: { messageReference: message.id, failIfNotExists: false }
             });
         }
 
@@ -107,9 +108,10 @@ module.exports = {
                 allowedMentions: SAFE_MENTIONS
             });
         }
-        return message.reply({
+        return message.channel.send({
             embeds: [createAfkMessage(message.author, reason)],
-            allowedMentions: SAFE_MENTIONS
+            allowedMentions: SAFE_MENTIONS,
+            reply: { messageReference: message.id, failIfNotExists: false }
         });
     },
 
