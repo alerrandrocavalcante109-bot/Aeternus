@@ -30,7 +30,7 @@ function sanitizeReason(value) {
         .slice(0, 180) || 'Não informado';
 }
 
-function createAfkMessage(user, reason) {
+function createAfkMessage(user, reason, guildName) {
     return new EmbedBuilder()
         .setColor(AETERNUS_PURPLE)
         .setAuthor({
@@ -44,11 +44,11 @@ function createAfkMessage(user, reason) {
             { name: '🌙 Status', value: 'Ausente', inline: true },
             { name: '📝 Motivo da ausência', value: sanitizeReason(reason) }
         )
-        .setFooter({ text: '✧ Ausência registrada • Aeternus' })
+        .setFooter({ text: `✧ Ausência registrada • ${guildName || 'Servidor'}` })
         .setTimestamp();
 }
 
-function createWelcomeBackMessage(user, previous) {
+function createWelcomeBackMessage(user, previous, guildName) {
     const duration = previous?.at ? fmtSince(Date.now() - previous.at) : 'Não disponível';
     return new EmbedBuilder()
         .setColor(0xA78BFA)
@@ -62,7 +62,7 @@ function createWelcomeBackMessage(user, previous) {
             { name: '🟣 Status', value: 'Online', inline: true },
             { name: '⏱️ Tempo de ausência', value: duration, inline: true }
         )
-        .setFooter({ text: '✧ Presença restabelecida • Aeternus' })
+        .setFooter({ text: `✧ Presença restabelecida • ${guildName || 'Servidor'}` })
         .setTimestamp();
 }
 
@@ -100,7 +100,7 @@ module.exports = {
                 });
             }
             return message.reply({
-                embeds: [createWelcomeBackMessage(message.author, previous)],
+                embeds: [createWelcomeBackMessage(message.author, previous, message.guild?.name)],
                 allowedMentions: SAFE_MENTIONS
             });
         }
@@ -113,7 +113,7 @@ module.exports = {
             });
         }
         return message.reply({
-            embeds: [createAfkMessage(message.author, reason)],
+            embeds: [createAfkMessage(message.author, reason, message.guild?.name)],
             allowedMentions: SAFE_MENTIONS
         });
     },
@@ -128,7 +128,7 @@ module.exports = {
                 });
             }
             return interaction.reply({
-                embeds: [createWelcomeBackMessage(interaction.user, previous)],
+                embeds: [createWelcomeBackMessage(interaction.user, previous, interaction.guild?.name)],
                 allowedMentions: SAFE_MENTIONS
             });
         }
@@ -141,7 +141,7 @@ module.exports = {
             });
         }
         return interaction.reply({
-            embeds: [createAfkMessage(interaction.user, reason)],
+            embeds: [createAfkMessage(interaction.user, reason, interaction.guild?.name)],
             allowedMentions: SAFE_MENTIONS
         });
     }
