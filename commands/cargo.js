@@ -12,33 +12,31 @@ module.exports = {
     description: 'Dar ou remover cargo de um membro (opcional: temporário)',
 
     data: new SlashCommandBuilder()
-        .setName('cargo-membro')
-        .setDescription('Dar ou remover cargo de um membro (pode ser temporário)')
-        .addUserOption((o) =>
-            o.setName('membro').setDescription('Membro alvo').setRequired(true)
-        )
-        .addRoleOption((o) =>
-            o.setName('cargo').setDescription('Cargo a alternar').setRequired(true)
-        )
-        .addStringOption((o) =>
-            o
-                .setName('duracao')
-                .setDescription('Tempo do cargo (ex: 30m, 2h, 1d). Vazio = permanente/toggle')
-                .setRequired(false)
-                .setMaxLength(20)
-        )
-        .addBooleanOption((o) =>
-            o
-                .setName('notificar')
-                .setDescription('Avisar o usuário no PV antes do cargo acabar')
-                .setRequired(false)
-        )
-        .addStringOption((o) =>
-            o
-                .setName('motivo')
-                .setDescription('Motivo (opcional)')
-                .setRequired(false)
-                .setMaxLength(200)
+        .setName('atribuir')
+        .setDescription('Gerencie os cargos dos membros do servidor.')
+        .addSubcommand((subcommand) =>
+            subcommand
+                .setName('cargo')
+                .setDescription('Atribui, remove ou define um cargo temporário.')
+                .addUserOption((o) =>
+                    o.setName('membro').setDescription('Membro alvo').setRequired(true)
+                )
+                .addRoleOption((o) =>
+                    o.setName('cargo').setDescription('Cargo a alternar').setRequired(true)
+                )
+                .addStringOption((o) =>
+                    o
+                        .setName('duracao')
+                        .setDescription('Tempo do cargo (ex: 30m, 2h, 1d). Vazio = permanente/toggle')
+                        .setRequired(false)
+                        .setMaxLength(20)
+                )
+                .addBooleanOption((o) =>
+                    o
+                        .setName('notificar')
+                        .setDescription('Avisar o usuário no PV antes do cargo acabar')
+                        .setRequired(false)
+                )
         )
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
         .setDMPermission(false),
@@ -57,8 +55,7 @@ module.exports = {
         const role = interaction.options.getRole('cargo', true);
         const durRaw = interaction.options.getString('duracao');
         const notificar = interaction.options.getBoolean('notificar') ?? true;
-        const reason =
-            interaction.options.getString('motivo') || 'Alternância de cargo via /cargo-membro';
+        const reason = 'Cargo atribuído pela Aeternus';
 
         const me = interaction.guild.members.me;
         const author = interaction.member;
@@ -131,7 +128,7 @@ module.exports = {
                     if (antiRob.isAntiRobRole(role.id)) {
                         antiRob.authorize(interaction.guild.id, member.id, interaction.user.id);
                     }
-                    await member.roles.add(role, `${interaction.user.tag}: ${reason} (temp)`);
+                    await member.roles.add(role, `${interaction.user.tag}: ${reason} (temporário)`);
                 }
             } catch (e) {
                 return interaction.editReply({
@@ -238,7 +235,7 @@ module.exports = {
         }
 
         const member = target;
-        const reason = 'Alternância de cargo via prefixo';
+        const reason = 'Cargo atribuído pela Aeternus';
         const durRaw = args.find((a) => /^\d+[smhdw]$/i.test(a));
         const durationMs = durRaw ? tempRoles.parseDuration(durRaw) : null;
 
