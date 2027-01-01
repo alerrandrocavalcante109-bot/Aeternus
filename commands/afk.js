@@ -75,14 +75,19 @@ module.exports = {
     aliases: ['ausente'],
     description: 'Ativa ou desativa seu status de ausência.',
     data: new SlashCommandBuilder()
-        .setName('ativar-afk')
-        .setDescription('Ativa ou desativa seu status de ausência.')
-        .addStringOption((option) =>
-            option
-                .setName('motivo')
-                .setDescription('Explique brevemente sua ausência (opcional).')
-                .setRequired(false)
-                .setMaxLength(180)
+        .setName('afk')
+        .setDescription('Gerencie seu status de ausência.')
+        .addSubcommand((subcommand) =>
+            subcommand
+                .setName('ativar')
+                .setDescription('Ativa seu status de ausência.')
+                .addStringOption((option) =>
+                    option
+                        .setName('motivo')
+                        .setDescription('Explique brevemente sua ausência (opcional).')
+                        .setRequired(false)
+                        .setMaxLength(180)
+                )
         ),
 
     async execute(message, args) {
@@ -94,10 +99,9 @@ module.exports = {
                     allowedMentions: SAFE_MENTIONS
                 });
             }
-            return message.channel.send({
+            return message.reply({
                 embeds: [createWelcomeBackMessage(message.author, previous)],
-                allowedMentions: SAFE_MENTIONS,
-                reply: { messageReference: message.id, failIfNotExists: false }
+                allowedMentions: SAFE_MENTIONS
             });
         }
 
@@ -108,10 +112,9 @@ module.exports = {
                 allowedMentions: SAFE_MENTIONS
             });
         }
-        return message.channel.send({
+        return message.reply({
             embeds: [createAfkMessage(message.author, reason)],
-            allowedMentions: SAFE_MENTIONS,
-            reply: { messageReference: message.id, failIfNotExists: false }
+            allowedMentions: SAFE_MENTIONS
         });
     },
 
