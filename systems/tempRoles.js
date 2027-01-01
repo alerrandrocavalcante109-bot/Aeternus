@@ -1,6 +1,7 @@
 /**
  * Loop de cargos temporários: aviso no DM + remoção ao expirar
  */
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require('discord.js');
 const tempRoles = require('../utils/tempRoles');
 
 const TICK_MS = 30 * 1000;
@@ -52,17 +53,21 @@ async function processNotify(client, entry) {
     }
     const left = Math.max(0, entry.endsAt - Date.now());
     const msgs = tempRoles.getMessages(entry.guildId);
-    const text = tempRoles.fillTemplate(msgs.aviso, {
-        user: user.username,
-        cargo: role?.name || 'cargo',
-        servidor: guild.name,
-        tempo: tempRoles.formatDuration(left),
-        tempo_restante: tempRoles.formatDuration(left),
-        fim: new Date(entry.endsAt).toLocaleString('pt-BR', {
-            timeZone: 'America/Sao_Paulo'
-        })
-    });
-    await user.send({ content: text }).catch(() => {});
+    const embed = new EmbedBuilder()
+        .setColor(0x8B5CF6)
+        .setTitle('🌙 Aviso de cargo temporário')
+        .setDescription(
+            `Opa! Seu cargo temporário **${role?.name || 'cargo'}** no servidor **${guild.name}** está chegando ao fim!\\n\\n` +
+            `Em breve, ele será removido automaticamente. Aproveite seus últimos momentos com ele! ✨`
+        )
+        .setFooter({ text: '✧ Aeternus • Sistema de Avisos' });
+    const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setLabel('Ir para o servidor')
+            .setStyle(ButtonStyle.Link)
+            .setURL(`https://discord.com/channels/${guild.id}`)
+    );
+    await user.send({ embeds: [embed], components: [row] }).catch(() => {});
     tempRoles.markNotified(entry.guildId, entry.key);
 }
 
