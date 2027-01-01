@@ -30,7 +30,7 @@ function introEmbed(client, prefix, guild) {
             name: `${client.user.username} · Ajuda`,
             iconURL: client.user.displayAvatarURL({ size: 64 })
         })
-        .setTitle('✦ AETERNUS • CENTRAL DE AJUDA')
+        .setTitle('✦ Central de Ajuda')
         .setDescription(
             [
                 `Prefixo: \`${prefix}\` · também funciona com **/**`,
