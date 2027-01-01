@@ -47,7 +47,7 @@ function introEmbed(client, prefix, guild) {
                 .join('\n')
         )
         .setThumbnail(client.user.displayAvatarURL({ size: 256 }))
-        .setFooter({ text: 'Aeternus • Selecione uma categoria para explorar' })
+        .setFooter({ text: '✧ Escolha uma categoria para continuar' })
         .setTimestamp();
 }
 
@@ -67,7 +67,7 @@ function categoryEmbed(cat, prefix) {
                 `Detalhe: \`${prefix}ajuda <comando>\` (aceita acentos)`
             ].join('\n')
         )
-        .setFooter({ text: 'Aeternus • Central de comandos' })
+        .setFooter({ text: '✧ Consulte outro comando quando precisar' })
         .setTimestamp();
 }
 
