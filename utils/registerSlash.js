@@ -28,7 +28,7 @@ const LABELS = {
     slowmode: 'modelento', limpar: 'limpar', lockdown: 'bloqueio', bloquearcomandos: 'bloquear',
     say: 'mensagem', contagem: 'contador', embed: 'embed', painel: 'painel',
     verificar: 'verificar', msg: 'mensagens', invites: 'convites', cargo: 'cargo',
-    role: 'alternarcargo', ranking: 'ranking', afk: 'ativar-afk', help: 'ajuda',
+    role: 'alternarcargo', ranking: 'ranking', afk: 'ativar', help: 'ajuda',
     ping: 'latencia', calc: 'calculadora', j: 'jogador', quiz: 'quiz', pvp: 'pvp',
     rank: 'rank', xp: 'nivel', arena: 'arena', classe: 'classe', atributos: 'atributos',
     avanco: 'avanco', play: 'tocar', pause: 'pausar', resume: 'continuar', skip: 'pular',
