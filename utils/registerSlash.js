@@ -13,7 +13,7 @@ const CATEGORY = {
     verificar: 'servidor', msg: 'servidor', invites: 'servidor', cargo: 'servidor', role: 'servidor',
     ranking: 'servidor', afk: 'utilidades', help: 'utilidades', ping: 'utilidades',
     calc: 'utilidades', j: 'utilidades', quiz: 'diversao', pvp: 'rpg', rank: 'rpg',
-    xp: 'rpg', arena: 'rpg', classe: 'rpg', atributos: 'rpg', avanco: 'rpg',
+    xp: 'rpg', arena: 'rpg', classe: 'rpg', atributos: 'rpg',
     play: 'musica', pause: 'musica', resume: 'musica', skip: 'musica', stop: 'musica',
     queue: 'musica', volume: 'musica', nowplaying: 'musica', loop: 'musica'
 };
@@ -31,7 +31,7 @@ const LABELS = {
     role: 'alternarcargo', ranking: 'ranking', afk: 'afk', help: 'ajuda',
     ping: 'latencia', calc: 'calculadora', j: 'jogador', quiz: 'quiz', pvp: 'pvp',
     rank: 'rank', xp: 'nivel', arena: 'arena', classe: 'classe', atributos: 'atributos',
-    avanco: 'avanco', play: 'tocar', pause: 'pausar', resume: 'continuar', skip: 'pular',
+    play: 'tocar', pause: 'pausar', resume: 'continuar', skip: 'pular',
     stop: 'parar', queue: 'fila', volume: 'volume', nowplaying: 'tocando', loop: 'repetir'
 };
 
