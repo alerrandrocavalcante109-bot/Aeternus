@@ -26,13 +26,15 @@ async function handle(context, moderator, target, reason, slash) {
     }
 
     const customId = 'ban_confirm_' + moderator.id + '_' + Date.now();
+    const reasonLine = reason && reason !== 'Sem motivo'
+        ? 'Parece que o motivo é: **' + reason.slice(0, 400) + '**'
+        : 'Parece que não tem motivo nenhum para o banir.';
     const payload = {
         content:
-            '⚠️ **Opa, opa! Estou prestes a banir <@' + target.id + '> do servidor. Tem certeza de que quer continuar?**\n\n' +
-            '👮 **Moderador:** <@' + moderator.id + '>\n' +
-            '👤 **Membro:** <@' + target.id + '>\n' +
-            '📝 **Motivo:** ' + reason.slice(0, 400) + '\n\n' +
-            '⏳ Você tem 6 minutos para escolher uma opção.',
+            '⚠️ **Opa, opa! Estou prestes a banir <@' + target.id + '> do servidor.**\\n' +
+            '**Tem certeza de que quer continuar?**\\n\\n' +
+            '📝 ' + reasonLine + '\\n\\n' +
+            '⏳ ・Você tem 6 minutos para escolher uma opção.',
         components: [row(customId)],
         allowedMentions: SAFE_MENTIONS
     };
