@@ -420,7 +420,7 @@ body.daily-page {
 /* Orientação exibida imediatamente acima do CAPTCHA. */
 .daily-captcha-instruction {
   margin: 0;
-  color: #d8d1ef;
+  color: #000000;
   font-size: 14px;
   line-height: 1.5;
   text-align: center;
