@@ -127,11 +127,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!response.ok || !data.ok || !data.daily) {
       throw new Error(data.error || 'Não foi possível consultar seu resgate diário.');
     }
-    // Modo de teste: liberar o botão sem registrar coleta nem creditar Éter.
-    dailyAvailable = true;
+    const daily = data.daily;
+    dailyAvailable = daily.available === true && daily.claimed !== true;
+    if (daily.claimed === true || daily.available === false) {
+      dailyAvailable = false;
+      captchaToken = '';
+      claimButton.textContent = 'Daily coletado';
+      claimButton.disabled = true;
+      hideCaptcha();
+      showMessage('');
+      resultMessage.hidden = false;
+      resultMessage.textContent = 'Você já coletou sua recompensa diária. Ela estará disponível novamente amanhã à meia-noite.';
+      resultMessage.classList.add('is-already-claimed');
+      return false;
+    }
+
     claimButton.textContent = 'Resgatar Daily';
+    resultMessage.hidden = true;
+    resultMessage.textContent = '';
+    resultMessage.classList.remove('is-already-claimed');
     showMessage('');
     syncButton();
+    return true;
   };
 
   const loadTurnstileScript = () => new Promise((resolve, reject) => {
@@ -209,8 +226,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       ? 'https://cdn.discordapp.com/avatars/' + encodeURIComponent(user.id) + '/' + encodeURIComponent(user.avatar) + '.png?size=128'
       : 'https://cdn.discordapp.com/embed/avatars/0.png';
     account.hidden = false;
-    await updateDailyStatus();
-    await setupCaptcha();
+    const canClaimDaily = await updateDailyStatus();
+    if (canClaimDaily) {
+      showCaptcha();
+      await setupCaptcha();
+    }
   } catch (error) {
     if (error instanceof TypeError) {
       window.location.href = '/login?returnTo=' + encodeURIComponent('/daily');
