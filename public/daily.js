@@ -6,6 +6,53 @@ document.addEventListener('DOMContentLoaded', async () => {
   const claimButton = document.getElementById('daily-claim-button');
   const claimMessage = document.getElementById('daily-claim-message');
   const resultMessage = document.getElementById('daily-result-message');
+  const menuTrigger = document.getElementById('daily-menu-trigger');
+  const menu = document.getElementById('daily-menu');
+  const welcome = document.querySelector('.daily-welcome');
+  const welcomeSubtitle = document.querySelector('.daily-welcome-subtitle');
+
+  [welcome, welcomeSubtitle].filter(Boolean).forEach((element) => {
+    element.classList.add('reveal-ready');
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            element.classList.remove('is-exiting');
+            element.classList.add('is-visible');
+          } else if (element.classList.contains('is-visible')) {
+            element.classList.remove('is-visible');
+            element.classList.add('is-exiting');
+          }
+        });
+      }, { threshold: 0.15 });
+      observer.observe(element);
+    } else {
+      element.classList.add('is-visible');
+    }
+    element.addEventListener('focus', () => {
+      element.classList.remove('is-exiting');
+      element.classList.add('is-visible');
+    });
+  });
+
+  const closeDailyMenu = () => {
+    menu.hidden = true;
+    menuTrigger.setAttribute('aria-expanded', 'false');
+  };
+
+  menuTrigger.addEventListener('click', () => {
+    const opening = menu.hidden;
+    menu.hidden = !opening;
+    menuTrigger.setAttribute('aria-expanded', String(opening));
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.daily-menu-wrap')) closeDailyMenu();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeDailyMenu();
+  });
 
   let captchaToken = '';
   let captchaWidgetId = null;
@@ -150,7 +197,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     const user = data.user;
-    name.textContent = user.global_name || user.username || 'Usuário Discord';
+    const fullName = user.global_name || user.username || 'Usuário Discord';
+    const charactersPerLine = 15;
+    name.replaceChildren();
+    for (let index = 0; index < fullName.length; index += charactersPerLine) {
+      if (index > 0) name.appendChild(document.createElement('br'));
+      name.appendChild(document.createTextNode(fullName.slice(index, index + charactersPerLine)));
+    }
+    name.title = fullName;
     avatar.src = user.avatar
       ? 'https://cdn.discordapp.com/avatars/' + encodeURIComponent(user.id) + '/' + encodeURIComponent(user.avatar) + '.png?size=128'
       : 'https://cdn.discordapp.com/embed/avatars/0.png';
