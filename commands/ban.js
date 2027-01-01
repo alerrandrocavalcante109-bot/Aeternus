@@ -28,7 +28,7 @@ async function handle(context, moderator, target, reason, slash) {
     const customId = 'ban_confirm_' + moderator.id + '_' + Date.now();
     const payload = {
         content:
-            '⚠️ **Opa, opa! Estou prestes a banir um membro do servidor. Tem certeza de que quer continuar?**\n\n' +
+            '⚠️ **Opa, opa! Estou prestes a banir <@' + target.id + '> do servidor. Tem certeza de que quer continuar?**\n\n' +
             '👮 **Moderador:** <@' + moderator.id + '>\n' +
             '👤 **Membro:** <@' + target.id + '>\n' +
             '📝 **Motivo:** ' + reason.slice(0, 400) + '\n\n' +
