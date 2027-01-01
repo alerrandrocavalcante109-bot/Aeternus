@@ -75,11 +75,11 @@ module.exports = {
     aliases: ['ausente'],
     description: 'Ativa ou desativa seu status de ausência.',
     data: new SlashCommandBuilder()
-        .setName('afk')
+        .setName('ativar')
         .setDescription('Gerencie seu status de ausência.')
         .addSubcommand((subcommand) =>
             subcommand
-                .setName('ativar')
+                .setName('afk')
                 .setDescription('Ativa seu status de ausência.')
                 .addStringOption((option) =>
                     option
