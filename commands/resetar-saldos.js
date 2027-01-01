@@ -46,23 +46,23 @@ async function beginReset(source, client, isSlash) {
     const ownerId = await getOwnerId(client);
 
     if (!ownerId || user.id !== ownerId) {
-        const payload = { content: '❌ Apenas o proprietário da Aeternus pode executar este comando.' };
-        return isSlash ? source.reply({ ...payload, ephemeral: true }) : source.reply(payload);
-    }
-
-    const payload = {
+        const payload = {
         content: [
-            '⚠️ **RESET GERAL DE SALDOS — AETERNUS**',
+            '⚠️ **RESET COMPLETO DA ECONOMIA — AETERNUS**',
             '',
-            'Esta ação vai zerar o éter de **todos os usuários**:',
-            '• Carteira (eter.json)',
-            '• Banco (bank.json)',
+            'Esta ação apagará os dados econômicos de **todos os usuários**:',
+            '• Carteiras e bancos (saldos zerados)',
+            '• Trabalho: progresso, ganhos acumulados e cooldowns',
+            '• Inventários, itens comprados e itens equipados',
+            '• Histórico de transações',
+            '• Daily: última coleta e sequência',
+            '• Cristais de Proeza (CP) e dados legados de Flocos',
             '',
-            'Inventários, itens, transações, configurações, drops e demais dados serão preservados.',
+            'Configurações dos servidores, perfis, moderação e demais sistemas não econômicos serão preservados.',
             '',
             '**Um backup completo será criado antes da alteração.**',
             'A confirmação expira em 60 segundos.'
-        ].join('\n'),
+        ].join('\\n'),
         components: [confirmationRow(user.id, Date.now())]
     };
 
@@ -87,7 +87,7 @@ async function performReset(interaction) {
     const bankBalances = bank.all();
     if (!validMap(wallet) || !validMap(bankBalances)) {
         return interaction.followUp({
-            content: '❌ Reset cancelado: estrutura dos saldos inválida. Nenhum saldo foi alterado.',
+            content: '❌ Reset cancelado: estrutura dos saldos inválida. Nenhum dado foi alterado.',
             ephemeral: true
         });
     }
@@ -95,8 +95,22 @@ async function performReset(interaction) {
     const userIds = new Set([...Object.keys(wallet), ...Object.keys(bankBalances)]);
     const cleared = Object.fromEntries([...userIds].map(id => [id, 0]));
 
-    store.save('eter.json', { ...cleared });
-    store.save('bank.json', { ...cleared });
+    // Reset restrito aos dados da economia; configurações e outros sistemas ficam intactos.
+    const resetData = {
+        'eter.json': { ...cleared },
+        'flocos.json': {},
+        'bank.json': { ...cleared },
+        'work.json': {},
+        'workcd.json': {},
+        'inventory.json': {},
+        'transactions.json': {},
+        'daily.json': {},
+        'cp.json': {}
+    };
+
+    for (const [key, data] of Object.entries(resetData)) {
+        store.save(key, data);
+    }
 
     const flushed = await store.flush();
     if (!flushed?.ok) {
@@ -118,10 +132,15 @@ async function performReset(interaction) {
         });
     }
 
-    const persistedIds = new Set([...Object.keys(walletDoc.data), ...Object.keys(bankDoc.data)]);
-    const invalid = [...persistedIds].some(id =>
-        Number(walletDoc.data[id] || 0) !== 0 || Number(bankDoc.data[id] || 0) !== 0
-    );
+    const invalidBalances = [...new Set([...Object.keys(verified['eter.json']), ...Object.keys(verified['bank.json'])])]
+        .some(id => Number(verified['eter.json'][id] || 0) !== 0 || Number(verified['bank.json'][id] || 0) !== 0);
+    const invalidReset = Object.keys(resetData).some(key => {
+        const data = verified[key];
+        return key === 'eter.json' || key === 'bank.json'
+            ? Object.values(data).some(value => Number(value || 0) !== 0)
+            : Object.keys(data).length !== 0;
+    });
+    const invalid = invalidBalances || invalidReset;
 
     if (invalid) {
         return interaction.followUp({
@@ -135,11 +154,15 @@ async function performReset(interaction) {
             '✅ **Reset da economia concluído e verificado!**',
             '',
             '👥 Contas zeradas: **' + userIds.size.toLocaleString('pt-BR') + '**',
-            '👛 Carteiras: **0 Éter**',
-            '🏦 Bancos: **0 Éter**',
+            '👛 Carteiras e bancos: **0 Éter**',
+            '💼 Trabalho: progresso e cooldowns zerados',
+            '🎒 Inventários e itens: apagados',
+            '🧾 Histórico de transações: apagado',
+            '📅 Daily e sequência: reiniciados',
+            '💠 CP e dados legados: zerados',
             '💾 Backup de segurança: ' + backupResult.mongoId,
             '',
-            'Os demais dados dos usuários foram preservados.'
+            'Configurações e sistemas não econômicos foram preservados.'
         ].join('\n'),
         ephemeral: true
     });
@@ -148,11 +171,11 @@ async function performReset(interaction) {
 module.exports = {
     name: 'resetarsaldos',
     aliases: ['resetar-saldos'],
-    description: 'Zerar os saldos de éter de todos os usuários (somente proprietário)',
+    description: 'Apagar todos os dados da economia de todos os usuários (somente proprietário)',
     rootSlash: true,
     data: new SlashCommandBuilder()
         .setName('resetar-saldos')
-        .setDescription('[ADMIN] Zerar carteira e banco de todos os usuários'),
+        .setDescription('[ADMIN] Reset completo da economia de todos os usuários'),
 
     async execute(message, args, client) {
         await beginReset(message, client || message.client, false);
