@@ -37,7 +37,7 @@ function createAfkMessage(user, reason) {
             name: 'AETERNUS • CENTRAL DE PRESENÇA',
             iconURL: user.displayAvatarURL?.({ size: 64 }) || undefined
         })
-        .setTitle('💤 Modo ausente ativado')
+        .setTitle('🌙 Modo Ausente')
         .setDescription('Seu status de ausência está ativo. Quem mencionar você receberá um aviso temporário.')
         .addFields(
             { name: '👤 Usuário', value: `${user}`, inline: true },
