@@ -16,6 +16,9 @@ const DEFAULT_PUBLIC_NODES = [SERENETIA];
 /**
  * LAVALINK_NODES=nome|host:porta|senha|true
  * Ex.: serenetia|lavalinkv4.serenetia.com:443|https://seretia.link/discord|true
+ *
+ * LAVALINK_BACKUP_NODE usa o mesmo formato e é acrescentado sem substituir
+ * os nodes já configurados em LAVALINK_NODES.
  */
 function parseNodesFromEnv(raw) {
     const str = String(raw || '').trim();
@@ -102,11 +105,17 @@ function normalizeNode(n, i = 0) {
 }
 
 function getNodes() {
-    const fromEnv = parseNodesFromEnv(process.env.LAVALINK_NODES);
-    if (fromEnv.length) {
-        console.log(`[music] ${fromEnv.length} node(s) via LAVALINK_NODES`);
-        return fromEnv;
+    const primaryNodes = parseNodesFromEnv(process.env.LAVALINK_NODES);
+    const backupNodes = parseNodesFromEnv(process.env.LAVALINK_BACKUP_NODE);
+    const configuredNodes = [...primaryNodes, ...backupNodes];
+
+    if (configuredNodes.length) {
+        console.log(
+            `[music] ${configuredNodes.length} node(s) configurado(s) (principal: ${primaryNodes.length}, reserva: ${backupNodes.length})`
+        );
+        return configuredNodes;
     }
+
     // também aceita vars avulsas
     if (process.env.LAVALINK_HOST) {
         const one = normalizeNode({
