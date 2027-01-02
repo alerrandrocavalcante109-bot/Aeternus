@@ -57,6 +57,26 @@ function candidateIds() {
     try {
         for (const id of Object.keys(store.load('xp.json', {}) || {})) ids.add(id);
     } catch (_) {}
+    return ids;
+}
+
+// Inclui também membros dos servidores, mesmo quem nunca usou /daily,
+// ainda não tem saldo e por isso não aparece nos arquivos de economia/XP.
+async function collectCandidateIds(client) {
+    const ids = await collectCandidateIds(client);
+    for (const guild of client.guilds.cache.values()) {
+        for (const member of guild.members.cache.values()) {
+            if (!member.user.bot) ids.add(member.id);
+        }
+        try {
+            const members = await guild.members.fetch();
+            for (const member of members.values()) {
+                if (!member.user.bot) ids.add(member.id);
+            }
+        } catch (error) {
+            console.warn(`[dailyReminder] Não foi possível atualizar membros de ${guild.id}; usando o cache disponível:`, error?.message || error);
+        }
+    }
     return [...ids].filter((id) => /^\d{16,20}$/.test(id));
 }
 
@@ -157,12 +177,8 @@ async function tick(client) {
                     continue;
                 }
 
-                // Usuários com mais de 4 dias de inatividade recebem o aviso específico ao meio-dia.
-                if (st.last && daily.daysSince(st.last, day) > 4) {
-                    data[id] = day;
-                    await store.completeDailyReminderClaim(id, day);
-                    continue;
-                }
+                // O lembrete diário também alcança quem está há vários dias sem resgatar.
+                // A notificação de penalidade ao meio-dia continua sendo controlada separadamente.
 
                 const user = await client.users.fetch(id).catch(() => null);
                 if (!user) {
