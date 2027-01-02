@@ -165,39 +165,47 @@ function parseResolveResult(result) {
     return null;
 }
 
+function isNodeConnected(node) {
+    return !!node && (
+        node.state === 1 ||
+        String(node.state).toUpperCase() === 'CONNECTED'
+    );
+}
+
 function listNodes(shoukaku) {
     const nodes = [];
     try {
-        for (const [, n] of shoukaku.nodes || []) {
-            if (!n) continue;
-            const st = n.state;
-            if (st === 2 || st === 'CONNECTED' || String(st).toUpperCase() === 'CONNECTED' || n.sessionId) {
-                nodes.push(n);
-            }
+        for (const [, node] of shoukaku.nodes || []) {
+            if (isNodeConnected(node)) nodes.push(node);
         }
     } catch (_) {}
-    if (!nodes.length) {
-        try {
-            const ideal =
-                (typeof shoukaku.getIdealNode === 'function' && shoukaku.getIdealNode()) ||
-                (typeof shoukaku.getNode === 'function' && shoukaku.getNode()) ||
-                (shoukaku.options?.nodeResolver && shoukaku.options.nodeResolver(shoukaku.nodes));
-            if (ideal) nodes.push(ideal);
-        } catch (_) {}
-    }
+
+    // Tenta primeiro o node saudável com menor carga/penalidade.
+    nodes.sort((a, b) => {
+        const pa = Number(a.penalties);
+        const pb = Number(b.penalties);
+        const sa = Number.isFinite(pa) ? pa : (a.players?.size || 0) * 10;
+        const sb = Number.isFinite(pb) ? pb : (b.players?.size || 0) * 10;
+        return sa - sb;
+    });
     return nodes;
 }
 
 async function resolveOnNode(node, identifier) {
-    if (!node?.rest?.resolve) return null;
+    if (!isNodeConnected(node) || !node?.rest?.resolve) return null;
+    let timer;
     try {
         const result = await Promise.race([
             node.rest.resolve(identifier),
-            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15_000))
+            new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error('timeout')), 15_000);
+            })
         ]);
         return parseResolveResult(result);
     } catch (_) {
         return null;
+    } finally {
+        if (timer) clearTimeout(timer);
     }
 }
 
@@ -587,7 +595,7 @@ function bindPlayerEvents(client, player, guildId) {
             q.position = reportedPosition;
             // Atualiza o tempo e a barra a cada segundo enquanto a faixa toca.
             const now = Date.now();
-            if (q.current && q.playing && !q.paused && now - q.lastPanelProgressUpdate >= 1_000) {
+            if (q.current && q.playing && !q.paused && now - q.lastPanelProgressUpdate >= 5_000) {
                 q.lastPanelProgressUpdate = now;
                 sendOrUpdatePanel(client, guildId, q.current).catch(() => {});
             }
