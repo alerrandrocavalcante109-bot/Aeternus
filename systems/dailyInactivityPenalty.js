@@ -1,7 +1,7 @@
 /**
  * Penalidade por inatividade do Daily.
  * Envia aviso por DM às 12:00 (Brasília), após mais de 4 dias sem resgate.
- * Se não houver novo resgate, aplica uma única taxa à meia-noite seguinte.
+ * Após o primeiro aviso, aplica a taxa diariamente à meia-noite até novo resgate.
  *
  * A taxa é definida pela faixa de saldo no momento do aviso e aplicada
  * sobre o saldo disponível no momento da cobrança. Abaixo de 100.000 Éter,
@@ -79,7 +79,7 @@ function warningEmbed(user, balance, rate, fine, penaltyDay) {
             `Olá, **${user.username}**.`,
             '',
             'Você está há mais de **4 dias** sem resgatar sua recompensa diária.',
-            'Se não resgatar o **Daily** antes da meia-noite, uma taxa será descontada do seu saldo.',
+            'Se não resgatar o **Daily** antes da meia-noite, a taxa começará a ser descontada diariamente até um novo resgate.',
             '',
             '**Sua possível penalidade**',
             `• Percentual: **${percent(rate)}**`,
@@ -105,7 +105,7 @@ function penaltyEmbed(user, fine, rate, balance) {
             `• Éter descontado: **✨ ${fmt(fine)}**`,
             `• Saldo restante: **✨ ${fmt(balance)} Éter**`,
             '',
-            'Volte a resgatar seu Daily diariamente para evitar novos avisos.'
+            'A cobrança será repetida diariamente enquanto você permanecer sem resgatar o Daily.'
         ].join('\n'))
         .setFooter({ text: 'Aeternus Economy • Penalidade por inatividade' })
         .setTimestamp();
@@ -172,11 +172,39 @@ async function tick(client) {
                     }
                 }
                 state.lastPenalizedFor = lastClaim;
+                state.lastChargeDay = now.day;
                 delete state.penaltyDay;
                 delete state.lastClaim;
                 delete state.rate;
                 delete state.warningBalance;
                 data[id] = state;
+                continue;
+            }
+
+            // Após a primeira cobrança, repete a taxa uma vez por dia até um novo resgate.
+            if (lastClaim && state.lastPenalizedFor === lastClaim && state.lastChargeDay !== now.day) {
+                const balanceBefore = eter.get(id);
+                const rate = getRate(balanceBefore);
+                let balance = balanceBefore;
+                let fine = 0;
+                if (rate > 0) {
+                    fine = Math.min(balanceBefore, Math.floor(balanceBefore * rate));
+                    if (fine > 0) {
+                        balance = eter.remove(id, fine, { reason: 'daily inactivity penalty' });
+                        const user = await client.users.fetch(id).catch(() => null);
+                        if (user) {
+                            try {
+                                await user.send({ embeds: [penaltyEmbed(user, fine, rate, balance)] });
+                            } catch (error) {
+                                if (!isCannotDM(error)) console.warn('[dailyInactivityPenalty] Falha ao avisar cobrança diária:', error?.message || error);
+                            }
+                        }
+                        charged += 1;
+                    }
+                }
+                state.lastChargeDay = now.day;
+                data[id] = state;
+                if (fine > 0) await new Promise((resolve) => setTimeout(resolve, BATCH_DELAY_MS));
                 continue;
             }
 
