@@ -6,7 +6,7 @@ const { getSettings, setSettings } = require('../utils/settings');
 const drafts = new Map();
 
 function dashboardLinkRow(guildId) {
-    const base = String(process.env.AETERNUS_DASHBOARD_URL || process.env.DASHBOARD_URL || 'https://aeternus-qsrc.onrender.com').replace(/\\/+$/, '');
+    const base = String(process.env.AETERNUS_DASHBOARD_URL || process.env.DASHBOARD_URL || 'https://aeternus-qsrc.onrender.com').replace(/\/+$/, '');
     const url = base + '/admin/' + encodeURIComponent(guildId) + '?panel=criar-modelo-sorteios';
     return new ActionRowBuilder().addComponents(
         new ButtonBuilder().setLabel('Abrir painel de sorteios').setEmoji('🌐').setStyle(ButtonStyle.Link).setURL(url)
