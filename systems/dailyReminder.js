@@ -142,34 +142,43 @@ async function tick(client) {
         for (const id of ids) {
             if (data[id] === day) continue;
 
+            let claimed = false;
             try {
+                // Reserva atômica no MongoDB: impede que processos/restarts concorrentes
+                // enviem a mesma notificação ao mesmo usuário no mesmo dia.
+                claimed = await store.claimDailyReminder(id, day);
+                if (!claimed) continue;
+
                 const st = daily.status(id);
                 // Não avisa quem já resgatou o daily neste dia.
                 if (st.claimed) {
                     data[id] = day;
+                    await store.completeDailyReminderClaim(id, day);
                     continue;
                 }
 
                 // Usuários com mais de 4 dias de inatividade recebem o aviso específico ao meio-dia.
                 if (st.last && daily.daysSince(st.last, day) > 4) {
                     data[id] = day;
+                    await store.completeDailyReminderClaim(id, day);
                     continue;
                 }
 
                 const user = await client.users.fetch(id).catch(() => null);
                 if (!user) {
                     fetchFailed += 1;
+                    await store.releaseDailyReminderClaim(id, day);
                     continue;
                 }
 
                 try {
                     await user.send({ embeds: [buildEmbed(user, st)] });
                     data[id] = day;
+                    await store.completeDailyReminderClaim(id, day);
                     sent += 1;
                     await new Promise((resolve) => setTimeout(resolve, BATCH_DELAY_MS));
                 } catch (error) {
-                    // Falhas comuns de DM (privacidade, bloqueio ou nenhum servidor em comum)
-                    // não precisam poluir os logs nem provocar novas tentativas a cada minuto.
+                    // Falhas permanentes de DM ficam marcadas para não repetir o envio.
                     const code = Number(error?.code);
                     const message = String(error?.message || '');
                     const cannotDM = code === 50007 ||
@@ -177,12 +186,17 @@ async function tick(client) {
 
                     if (cannotDM) {
                         data[id] = day;
+                        await store.completeDailyReminderClaim(id, day);
                         failedDM += 1;
                     } else {
+                        await store.releaseDailyReminderClaim(id, day);
                         console.warn('[dailyReminder] Erro inesperado ao enviar DM:', error?.message || error);
                     }
                 }
             } catch (error) {
+                if (claimed) {
+                    try { await store.releaseDailyReminderClaim(id, day); } catch (_) {}
+                }
                 console.warn('[dailyReminder] Falha ao processar lembrete:', error?.message || error);
             }
         }

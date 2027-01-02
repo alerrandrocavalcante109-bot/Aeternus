@@ -301,6 +301,53 @@ async function restoreAll(payload) {
     return n;
 }
 
+async function claimDailyReminder(userId, day) {
+    if (!isConnected()) return false;
+    const _id = 'daily_reminder_claim:' + String(userId);
+    const staleBefore = new Date(Date.now() - 5 * 60 * 1000);
+    try {
+        const result = await Kv.updateOne(
+            {
+                _id,
+                $or: [
+                    { 'data.day': { $ne: day } },
+                    { 'data.status': 'sending', 'data.updatedAt': { $lt: staleBefore } }
+                ]
+            },
+            {
+                $set: {
+                    _id,
+                    data: { day, status: 'sending', updatedAt: new Date() }
+                }
+            },
+            { upsert: true }
+        );
+        return Number(result.upsertedCount || 0) > 0 || Number(result.modifiedCount || 0) > 0;
+    } catch (error) {
+        if (Number(error?.code) === 11000) return false;
+        throw error;
+    }
+}
+
+async function completeDailyReminderClaim(userId, day) {
+    if (!isConnected()) return false;
+    const result = await Kv.updateOne(
+        { _id: 'daily_reminder_claim:' + String(userId), 'data.day': day },
+        { $set: { 'data.status': 'sent', 'data.updatedAt': new Date() } }
+    );
+    return Number(result.modifiedCount || 0) > 0;
+}
+
+async function releaseDailyReminderClaim(userId, day) {
+    if (!isConnected()) return false;
+    const result = await Kv.deleteOne({
+        _id: 'daily_reminder_claim:' + String(userId),
+        'data.day': day,
+        'data.status': 'sending'
+    });
+    return Number(result.deletedCount || 0) > 0;
+}
+
 function isHydrated() {
     return hydrated;
 }
@@ -328,5 +375,8 @@ module.exports = {
     keys,
     restoreAll,
     isHydrated,
-    stats
+    stats,
+    claimDailyReminder,
+    completeDailyReminderClaim,
+    releaseDailyReminderClaim
 };
