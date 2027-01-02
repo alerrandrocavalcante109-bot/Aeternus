@@ -635,8 +635,18 @@ function bindPlayerEvents(client, player, guildId) {
         try {
             const q = getQueue(guildId);
             if (q.tracks.length || q.current) {
+                // Se a conexão do player cair durante uma faixa, preserve a faixa
+                // atual. playNext só mantém q.current quando retries > 0.
+                // Sem isso, a reconexão podia descartar a música em andamento.
+                q.playing = false;
+                if (q.current) q.retries = Math.max(Number(q.retries) || 0, 1);
+                console.warn(
+                    `[music] PLAYER CLOSED guild=${guildId} · tentando reconectar e retomar a faixa`
+                );
                 setTimeout(() => {
-                    playNext(client, guildId).catch(() => {});
+                    playNext(client, guildId).catch((e) => {
+                        console.warn('[music] closed recovery:', e?.message || e);
+                    });
                 }, 1500);
             } else {
                 deleteQueue(guildId);
