@@ -79,7 +79,7 @@ function warningEmbed(user, balance, rate, fine, penaltyDay) {
             `Olá, **${user.username}**.`,
             '',
             'Você está há mais de **4 dias** sem resgatar sua recompensa diária.',
-            'Se não resgatar o **Daily** antes da meia-noite, uma taxa será descontada do seu saldo.',
+            'Se não resgatar o **Daily** antes da meia-noite, a taxa começará a ser descontada diariamente até um novo resgate.',
             '',
             '**Sua possível penalidade**',
             `• Percentual: **${percent(rate)}**`,
@@ -105,7 +105,7 @@ function penaltyEmbed(user, fine, rate, balance) {
             `• Éter descontado: **✨ ${fmt(fine)}**`,
             `• Saldo restante: **✨ ${fmt(balance)} Éter**`,
             '',
-            'Volte a resgatar seu Daily diariamente para evitar novos avisos.'
+            'A cobrança será repetida diariamente enquanto você permanecer sem resgatar o Daily.'
         ].join('\n'))
         .setFooter({ text: 'Aeternus Economy • Penalidade por inatividade' })
         .setTimestamp();
