@@ -26,33 +26,34 @@ function throttledLog(key, fn, ms = 60_000) {
     } catch (_) {}
 }
 
+function isNodeConnected(node) {
+    return !!node && (
+        node.state === 1 ||
+        String(node.state).toUpperCase() === 'CONNECTED'
+    );
+}
+
 function pickIdealNode(nodesMap) {
     if (!nodesMap || typeof nodesMap.values !== 'function') return null;
     let best = null;
     let bestScore = Infinity;
+
     for (const node of nodesMap.values()) {
-        if (!node) continue;
-        const st = node.state;
-        const connected =
-            st === 2 ||
-            st === 'CONNECTED' ||
-            String(st).toUpperCase() === 'CONNECTED' ||
-            !!node.sessionId;
-        if (!connected) continue;
+        // Shoukaku 4.3: CONNECTED=1; 2 significa DISCONNECTING.
+        // sessionId pode permanecer preenchido após uma queda, então não é
+        // suficiente para considerar um node saudável.
+        if (!isNodeConnected(node)) continue;
+
         const players = node.players?.size ?? 0;
-        const pen = Number(node.penalties ?? 0) || 0;
-        const score = players * 10 + pen;
+        const penalties = Number(node.penalties);
+        const score = (Number.isFinite(penalties) ? penalties : players * 10) + players * 0.01;
         if (score < bestScore) {
             bestScore = score;
             best = node;
         }
     }
-    if (best) return best;
-    try {
-        return nodesMap.values().next().value || null;
-    } catch {
-        return null;
-    }
+
+    return best;
 }
 
 /**
@@ -114,6 +115,7 @@ function setup(client) {
         shoukaku = new Shoukaku(createConnector(client), nodes, {
             moveOnDisconnect: true,
             resume: true,
+            resumeByLibrary: true,
             resumeTimeout: 90,
             reconnectTries: 20,
             reconnectInterval: 5,
